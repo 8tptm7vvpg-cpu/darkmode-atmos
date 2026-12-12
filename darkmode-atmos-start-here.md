@@ -1,2 +1,2 @@
-# DARKMODE ATMOS v2.3 — Suffolk, Virginia
-Upload all four files to the GitHub Pages repository root. GFS025 is explicitly selected through Open-Meteo forecast API. 805 regional points plus Suffolk, 1-degree spacing; interpolation is visual only. Refresh every 30 minutes; KSFQ NWS observations every five minutes. Station data may be missing or delayed. Free API usage limits apply; repeated refreshes or multiple visitors may cause throttling. No API keys. Browser connectivity not tested. Not for operational safety decisions.
+# DARKMODE ATMOS v2.4
+Upload all four files to the GitHub Pages root. Local GFS loads first, regional grid separately. 217 total sample locations; hourly refresh; KSFQ observations every five minutes. Public API limits apply. No synthetic fallback. Forecast not radar or safety clearance.
