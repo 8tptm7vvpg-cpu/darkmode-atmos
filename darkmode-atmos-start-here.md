@@ -1,9 +1,2 @@
-# DARKMODE ATMOS v2.2
-
-Open index.html in a browser with internet access, or publish the contents of this directory using GitHub Pages. Keep all three application files together. No build step or API key is required for the public personal-use endpoint.
-
-Controls: triangle plays/pauses the 48-hour forecast, slider selects hour, circular arrow refreshes, clock jumps to December 14, 2026 at 7 AM Eastern if available. Double chevron skips the intro.
-
-The app requests Open-Meteo GFS forecasts and refreshes every 30 minutes while open. The regional map is a coarse sampled forecast, not observed radar. Network errors are shown; no synthetic weather is substituted. Forecast data and API limits/terms: https://open-meteo.com/en/terms . Personal noncommercial use; review commercial licensing before business deployment. Never use as clearance for elevated work.
-
-Version 2.2: monochrome design, metallic animated wordmark, cinematic intro, full-width map, icon controls. Browser rendering and live API access have not been tested.
+# DARKMODE ATMOS v2.3 — Suffolk, Virginia
+Upload all four files to the GitHub Pages repository root. GFS025 is explicitly selected through Open-Meteo forecast API. 805 regional points plus Suffolk, 1-degree spacing; interpolation is visual only. Refresh every 30 minutes; KSFQ NWS observations every five minutes. Station data may be missing or delayed. Free API usage limits apply; repeated refreshes or multiple visitors may cause throttling. No API keys. Browser connectivity not tested. Not for operational safety decisions.
