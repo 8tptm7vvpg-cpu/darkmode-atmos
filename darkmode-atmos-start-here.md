@@ -1,2 +1,2 @@
-# DARKMODE ATMOS v2.4
-Upload all four files to the GitHub Pages root. Local GFS loads first, regional grid separately. 217 total sample locations; hourly refresh; KSFQ observations every five minutes. Public API limits apply. No synthetic fallback. Forecast not radar or safety clearance.
+# DARKMODE ATMOS 3.0
+Upload all four files to GitHub Pages root. Internet required for Leaflet, CARTO map tiles and Open-Meteo GFS forecasts. Drag or pinch to change viewport; requests run after movement settles. Refresh manually with circular arrow. The loading meter counts completed forecast locations; speed is average decoded response bytes per second, not raw network bandwidth. Forecast grid is interpolated and does not represent observed radar. Free API quotas apply. Browser integration has not been live tested. Map uses CARTO light tiles; ocean shade depends on tile provider. No API keys embedded.
