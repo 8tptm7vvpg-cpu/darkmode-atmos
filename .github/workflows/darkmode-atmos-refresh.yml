@@ -1,17 +1,15 @@
 name: ATMOS forecast
-
 on:
   workflow_dispatch:
   schedule:
     - cron: '17,47 * * * *'
-
 permissions:
   contents: write
-
+  pages: write
+  id-token: write
 concurrency:
   group: atmos-forecast
   cancel-in-progress: false
-
 jobs:
   forecast:
     runs-on: ubuntu-latest
@@ -28,3 +26,21 @@ jobs:
           git add darkmode-atmos-manifest.json darkmode-atmos-forecast.json
           git diff --cached --quiet || git commit -m 'Refresh GFS forecast'
           git push
+      - uses: actions/configure-pages@v5
+      - name: Prepare website
+        run: |
+          mkdir -p /tmp/atmos-site
+          cp index.html darkmode-atmos-*.js darkmode-atmos-*.css darkmode-atmos-manifest.json darkmode-atmos-forecast.json /tmp/atmos-site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/atmos-site
+  deploy:
+    needs: forecast
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish ATMOS
+        id: deployment
+        uses: actions/deploy-pages@v4
