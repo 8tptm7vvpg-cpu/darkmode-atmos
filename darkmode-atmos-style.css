@@ -2,3 +2,5 @@
 
 .legend{gap:12px;flex-wrap:wrap}#layerSettings{margin-top:16px;border:1px solid #243143;border-radius:12px;padding:12px;color:#c5d4e2}#layerSettings summary{cursor:pointer;font-weight:650}#layerControls label{display:block;margin:15px 0;color:#dce1e8}#layerControls output{float:right}#layerControls input{display:block;width:100%;accent-color:#49baff;margin:8px 0}#layerControls select,#resetLayers{display:block;margin-top:8px;background:#172331;color:white;border:1px solid #46627a;border-radius:8px;padding:9px;width:100%;font:inherit}
 #historyModes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}#historyModes button{background:#172331;color:#fff;border:1px solid #46627a;border-radius:9px;padding:9px 2px;font:inherit;font-size:13px}#historyModes button[aria-pressed=true]{background:#79ceff;color:#000}#archiveStatus{display:block;color:#aab8c9;margin-bottom:12px}
+
+#historyModes{margin-top:16px}

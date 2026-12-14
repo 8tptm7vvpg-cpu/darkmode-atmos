@@ -1,2 +1,3 @@
-# DARKMODE ATMOS 12
-Upload visible files; replace hidden workflow with supplied YAML. Keep generated forecast and region files. Run forecast and deploy. History accumulates at native 3-hour intervals, retaining first collected elapsed estimate per timestamp for 30 days. No observations or backfill. Compressed individual frames load on demand. Archive size shown in UI and Actions logs. Git history retains deleted files; monitor repository growth. Requires browser DecompressionStream. Private Pages requires separate access control; do not assume private repo protects website.
+# DARKMODE ATMOS 13
+
+Upload index.html, darkmode-atmos-weather.js and darkmode-atmos-style.css over the existing files. Other files are unchanged from build 12. Keep existing generated forecasts, history and regions. No YAML change. Run ATMOS forecast to publish, then open ?v=13. Mixed precipitation uses the existing interpolated snow indicator, not measured precipitation type.
