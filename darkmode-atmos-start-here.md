@@ -1,14 +1,2 @@
-# DARKMODE ATMOS 7
-Independent globe prototype with revised controls. Weather is not connected in this prototype.
-
-To apply the controls to your existing weather deployment instead, copy the two darkmode-atmos-controls files to its root and add the following to its existing index.html (do not replace that index with the prototype):
-
-Before </head>:
-```html
-<link rel="stylesheet" href="darkmode-atmos-controls.css">
-```
-Before </body>:
-```html
-<script src="darkmode-atmos-controls.js"></script>
-```
-Supports known version 3 weather control IDs and Leaflet zoom controls. Version 5 source was not available for verification. This patch does not fix API rate limits or CARTO authentication.
+# DARKMODE ATMOS 8
+Upload all contents including hidden .github to repository root. Enable Actions, run ATMOS forecast manually, and inspect logs. The workflow is a prototype and has not been run against NOAA. GitHub Pages must publish updated files (commits from GITHUB_TOKEN may not trigger Pages builds; configure a separate Pages deployment workflow or manually redeploy). No weather is bundled. Until a successful publication, map and intro work independently and weather shows unavailable. Forecast checks occur every 15 minutes while open; actual NOAA publication is not guaranteed. The scheduled processor checks twice hourly and targets cycles at least five hours old. Data is cached in IndexedDB. Global 1-degree forecast is coarse, precipitation rate is instantaneous not hourly accumulation, snow is categorical. Country outlines and names are included; state/province and lake detail not available in local dataset. Natural Earth public domain. Intro wind is decorative. Browser and live pipeline testing required.
