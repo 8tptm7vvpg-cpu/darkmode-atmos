@@ -18,3 +18,66 @@
 #intro{isolation:isolate;overflow:hidden}
 #introWind{z-index:0;display:block;pointer-events:none}
 .introBrand{z-index:1}
+
+/* ATMOS 15 — retro weather-instrument transport. */
+#forecastPlayer{
+  position:relative;padding:11px 12px 12px;border:1px solid #3a4b5b;border-radius:15px;
+  background:linear-gradient(178deg,#232b34 0%,#121921 43%,#0b1016 100%);
+  box-shadow:inset 0 1px 0 #71839366,inset 0 -2px 0 #000,0 5px 14px #0008;
+}
+#forecastPlayer #valid{
+  padding:4px 8px 6px;color:#a9e1fa;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:clamp(11px,2.8vw,14px);font-weight:600;line-height:1.4;
+  font-variant-numeric:tabular-nums;text-shadow:0 0 8px #49baff4d;
+  overflow-wrap:anywhere;
+}
+#forecastPlayer .toolbar{gap:10px;margin-top:4px}
+#forecastPlayer .atmos-control{box-shadow:inset 0 1px 1px #d2f6ff88,inset 0 -3px 0 #123f9f88,0 3px 5px #000a}
+.retro-timeline{
+  flex:1 1 0;min-width:0;border:1px solid #405769;border-radius:8px;
+  background:linear-gradient(#060c12,#0d1a22);padding:4px 8px 5px;
+  box-shadow:inset 0 2px 6px #000,inset 0 0 0 1px #101f2b;
+  display:flex;flex-direction:column;align-items:stretch;
+}
+.retro-readout{
+  color:#86e5ff;text-align:right;font:600 10px/13px ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-variant-numeric:tabular-nums;text-shadow:0 0 5px #48d6ff77;letter-spacing:.08em;
+}
+#time{
+  --played:0%;
+  --deck-track:repeating-linear-gradient(90deg,transparent 0 5px,#071018 5px 8px),linear-gradient(90deg,#49d6ff 0%,#a5edff var(--played),#263c48 var(--played),#1f3441 100%);
+  appearance:none;-webkit-appearance:none;display:block;flex:none;width:100%;height:24px;min-width:0;
+  margin:0;background:transparent;cursor:pointer;border:0;padding:0;outline-offset:4px;touch-action:pan-y;
+}
+#time::-webkit-slider-runnable-track{
+  height:10px;border-radius:2px;background:var(--deck-track);
+  border:1px solid #516677;box-shadow:inset 0 1px 3px #0006,0 0 5px #2fc7ff2a
+}
+#time::-moz-range-track{
+  height:8px;border-radius:2px;background:var(--deck-track);
+  border:1px solid #516677;box-shadow:inset 0 1px 3px #0006,0 0 5px #2fc7ff2a
+}
+#time::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:17px;height:24px;margin-top:-8px;
+  border:1px solid #b6e8f8;border-radius:3px;
+  background:linear-gradient(90deg,#47748c,#c9f3ff 43%,#ffffff 50%,#80c6e3 57%,#34637e);
+  box-shadow:0 0 7px #59d4ff80,0 2px 4px #000;
+}
+#time::-moz-range-thumb{
+  width:15px;height:22px;border:1px solid #b6e8f8;border-radius:3px;
+  background:linear-gradient(90deg,#47748c,#c9f3ff 43%,#ffffff 50%,#80c6e3 57%,#34637e);
+  box-shadow:0 0 7px #59d4ff80,0 2px 4px #000;
+}
+#time:focus-visible{outline:2px solid #7dd9ff;border-radius:4px}
+.retro-ticks{
+  height:6px;margin:0 8px;
+  background:repeating-linear-gradient(90deg,#68899c 0 1px,transparent 1px 20%) left top/100% 6px no-repeat,
+             repeating-linear-gradient(90deg,#466171 0 1px,transparent 1px 5%) left top/100% 3px no-repeat;
+  border-right:1px solid #68899c;opacity:.8;
+}
+@media(max-width:400px){
+  #forecastPlayer{padding:9px 8px 10px}
+  #forecastPlayer .toolbar{gap:7px}
+  .retro-timeline{padding-inline:5px}
+}
+@media(prefers-reduced-motion:reduce){#time{scroll-behavior:auto}}
