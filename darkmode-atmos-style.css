@@ -4,3 +4,17 @@
 #historyModes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}#historyModes button{background:#172331;color:#fff;border:1px solid #46627a;border-radius:9px;padding:9px 2px;font:inherit;font-size:13px}#historyModes button[aria-pressed=true]{background:#79ceff;color:#000}#archiveStatus{display:block;color:#aab8c9;margin-bottom:12px}
 
 #historyModes{margin-top:16px}
+
+/* Build 14: keep playback above range selectors at every width. */
+#forecastPanel{display:flex;flex-direction:column}
+#forecastPlayer{order:0;min-width:0}
+#historyModes{order:1}
+#archiveStatus{order:2}
+#layerSettings{order:3}
+.legend-item{display:inline-flex;align-items:center;gap:7px;color:#e4eaf0}
+.intensity{display:inline-block;width:36px;height:8px;border-radius:6px}
+.rain-scale{background:linear-gradient(90deg,rgba(101,217,255,.15),#245bff)}
+.snow-scale{background:linear-gradient(90deg,rgba(255,255,255,.12),#fff);border:1px solid #ffffff24}
+#intro{isolation:isolate;overflow:hidden}
+#introWind{z-index:0;display:block;pointer-events:none}
+.introBrand{z-index:1}
