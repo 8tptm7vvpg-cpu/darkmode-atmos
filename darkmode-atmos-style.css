@@ -117,3 +117,27 @@
 #advancedMetrics .metric strong{font-size:20px}
 
 .layer-selector-wrap{order:3}#layerSettings{order:4}#forecastSize{order:2;color:#aab8c9;margin-bottom:8px}
+
+/* v17 availability and celestial tools */
+[hidden]{display:none!important}
+.layer-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 5px}
+.layer-actions button,#spaceSync,#spaceBack{border:1px solid #405970;border-radius:8px;background:#142230;color:#e8f6ff;padding:9px 12px;font:600 12px system-ui;min-height:36px}
+.layer-actions button[aria-pressed=true],#spaceSync[aria-pressed=true],#jumpForecast{background:#83d5ff;color:#07131e;border-color:#a5e4ff}
+#layerCount{font:600 12px system-ui;color:#a7bed2;margin-left:auto}
+#layerExplanation{font:400 12px/1.55 system-ui;color:#adbfce;margin:5px 0 12px;min-height:34px}
+.layer-choice .layer-badge{font:600 9px/1.2 system-ui;color:#8cd6bc;white-space:nowrap}
+.layer-choice[data-available=false] .layer-badge{color:#c3a487}
+#spaceToggle[aria-pressed=true]{box-shadow:0 0 0 2px #c8efff,0 0 16px #45aefe}
+#celestialPanel{margin:12px 0;padding:14px;border:1px solid #263a4d;border-radius:13px;background:linear-gradient(150deg,#101b29,#05080d)}
+.space-head,.space-time{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.space-head h2{margin:0;font-size:19px}.space-time{margin:16px 0}.space-time>div{flex:1;min-width:0}
+.space-time strong{font:600 12px ui-monospace,monospace;color:#b7e3ff}
+.space-time input{width:100%;display:block;accent-color:#83d5ff}
+.space-ticks{display:flex;justify-content:space-between;font:11px system-ui;color:#8aa4bd}
+#spacePlay{width:46px;height:46px;background:linear-gradient(145deg,#a8eaff,#259fff 48%,#1850df);border:1px solid #acf0ff;border-radius:12px;color:#000;font-size:20px;font-weight:900}
+.space-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:12px}
+.space-metrics .metric strong{font-size:15px}
+#celestialPanel>small{font-size:11px;color:#a7b9cc;line-height:1.5}#celestialPanel a{color:#83d5ff}
+.space-switch{display:flex;justify-content:flex-end;margin:7px 0 10px}
+#spaceToggle{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid #6bc8ff;border-radius:10px;background:linear-gradient(145deg,#b3eaff,#299fff 60%,#3078ed);color:#061322;font:800 13px system-ui;min-height:38px}
+#spaceToggle span{font-size:19px;line-height:1}

@@ -10,7 +10,7 @@ for f in forecast['frames']:
     if not cutoff<=t<=now: continue
     path=out/(t.strftime('%Y%m%dT%H%MZ')+'.json.gz')
     if not path.exists():
-        payload=json.dumps({'run':forecast['run'],'frames':[f]},separators=(',',':')).encode()
+        payload=json.dumps({'run':forecast['run'],'schema':forecast.get('schema',0),'frames':[f]},separators=(',',':')).encode()
         tmp=path.with_suffix('.tmp');tmp.write_bytes(gzip.compress(payload,compresslevel=6,mtime=0));tmp.replace(path)
 entries=[]
 for path in sorted(out.glob('*.json.gz')):

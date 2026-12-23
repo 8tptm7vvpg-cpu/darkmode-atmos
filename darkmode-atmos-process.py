@@ -1,4 +1,4 @@
-"""NOAA GFS 1-degree forecast. Optional v16 fields are compact, size-limited,
+"""NOAA GFS 1-degree forecast. Optional v17 fields are compact, size-limited,
 and backward compatible with v15's JSON and history files."""
 import base64, datetime as dt, gzip, json, pathlib, tempfile, time
 import requests, eccodes as ec, numpy as np
@@ -30,6 +30,15 @@ spec(6,[3],'lowcloud')
 spec(6,[4],'midcloud')
 spec(6,[5],'highcloud')
 spec(1,[3],'pwat')
+# Numeric GRIB2 identity plus vertical level; ecCodes short names vary.
+BASE_CODES = {
+ (0,2,2):('10u','heightAboveGround',10),(0,2,3):('10v','heightAboveGround',10),
+ (0,0,0):('2t','heightAboveGround',2),(0,1,1):('2r','heightAboveGround',2),
+ (0,1,7):('prate','surface',None),(0,1,36):('csnow','surface',None),
+ (0,1,195):('csnow','surface',None),(0,2,22):('gust','surface',None),
+ (0,3,1):('prmsl','meanSea',None),(0,6,1):('tcc','atmos',None),
+ (0,19,0):('vis','surface',None)
+}
 PRIORITY = ['crain','frzr','icep','frozen','depth','accum','dew','feels','refc',
             'cape','cin','lowcloud','midcloud','highcloud','pwat']
 VARS = ['UGRD','VGRD','TMP','RH','PRATE','CSNOW','GUST','PRMSL','TCDC','VIS',
@@ -89,8 +98,16 @@ def collect(hour,run,previous_total,allow_extra=True):
                     if end==hour and start in (0,hour-3):
                         totals[start]=grid(gid)
                     continue
+                match=BASE_CODES.get(code)
+                if match:
+                    alias,kind,height=match
+                    if ((kind=='atmos' and level in ('atmosphere','entireAtmosphere','entireAtmosphereSingleLayer','nominalTop')) or (kind==level and (height is None or lev==height))):
+                        short=alias
                 if short in BASE:
                     key,scale,offset=BASE[short]
+                    if key in ('u','v') and (level!='heightAboveGround' or lev!=10):continue
+                    if key in ('t','rh') and (level!='heightAboveGround' or lev!=2):continue
+                    if key=='vis' and level!='surface':continue
                     if key=='cloud' and level not in ('atmosphere','entireAtmosphere','entireAtmosphereSingleLayer'): continue
                     if key in ('rain','snow','gust') and level!='surface': continue
                     rank=2 if step=='instant' else 1
@@ -114,10 +131,11 @@ def collect(hour,run,previous_total,allow_extra=True):
     elif hour-3 in totals and previous_total is not None: total=previous_total+totals[hour-3]
     else: total=None
     if total is not None: options['accum']=pack(np.where(total>=0,total,np.nan),.1)
+    print(f'Hour {hour:03}: base={sorted(k for k in frame if k!="time")} extras={sorted(options)}',flush=True)
     return frame,options,total
 
 def assemble(run,frames,extras):
-    payload={'run':run.isoformat(),'schema':16,'frames':frames}
+    payload={'run':run.isoformat(),'schema':17,'frames':frames}
     compact=lambda d:json.dumps(d,separators=(',',':'),allow_nan=False)
     # Measure base once; only add complete field groups when the file will fit.
     used=len(compact(payload).encode())
@@ -142,7 +160,7 @@ def main():
     # Refresh the same model cycle once after upgrading, if needed.
     if manifest.exists():
         existing=json.loads(manifest.read_text())
-        if existing.get('run')==run.isoformat() and existing.get('schema')==16:return
+        if existing.get('run')==run.isoformat() and existing.get('schema')==17:return
     frames=[];extras=[];prev=None
     for hour in range(0,73,3):
         frame,extra,prev=collect(hour,run,prev)
@@ -151,7 +169,9 @@ def main():
     name='darkmode-atmos-forecast.json';tmp=ROOT/(name+'.tmp')
     tmp.write_text(text);tmp.replace(ROOT/name)
     tmp=manifest.with_suffix('.tmp')
-    tmp.write_text(json.dumps({'run':run.isoformat(),'file':name,'schema':16,'extraFields':included,'bytes':len(text.encode())}))
+    coverage={k:sum(k in f or k in f.get('extra',{}) for f in frames) for k in list(dict.fromkeys(v[0] for v in BASE.values()))+PRIORITY}
+    tmp.write_text(json.dumps({'run':run.isoformat(),'file':name,'schema':17,'extraFields':included,'coverage':coverage,'frames':len(frames),'bytes':len(text.encode())}))
+    print('Data coverage:',json.dumps(coverage))
     tmp.replace(manifest)
     print(f'Forecast: {len(text.encode())/1048576:.2f} MiB; optional fields: {included}')
 if __name__=='__main__':main()

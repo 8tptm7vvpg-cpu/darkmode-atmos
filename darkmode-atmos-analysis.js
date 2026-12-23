@@ -18,7 +18,7 @@ async function decodeExtras(d){
         if(values.some(v=>v!==-32768))decoded[key]={values,q:pair[0]};
       }catch(err){console.warn('Optional weather field unavailable:',key)}
     }));
-    extraCache.set(f,decoded);
+    extraCache.set(f,decoded);availabilityCache.delete(f);
   }
   return d;
 }
@@ -91,12 +91,19 @@ function rampColor(value,lo,hi,colors){
   return a.map((n,j)=>Math.round(n+(b[j]-n)*f));
 }
 const ramps=Object.fromEntries(Object.entries(mapLayers).map(([k,l])=>[k,l[4].map(rgb)]));
+let availableOnly=false;const availabilityCache=new WeakMap();
 let activeLayer='precip',analysisRaster=document.createElement('canvas'),analysisCtx=analysisRaster.getContext('2d'),analysisKey='',analysisFrame=null,legendKey='';
 function fieldAvailable(f,key){
   if(!f)return false;
+  let cache=availabilityCache.get(f);
+  if(!cache){cache={};availabilityCache.set(f,cache)}
+  if(key in cache)return cache[key];
+  return cache[key]=checkField(f,key);
+}
+function checkField(f,key){
   if(key==='precip')return !!f.rain;
   if(key==='speed')return !!f.u&&!!f.v;
-  return !!f[key]||!!extraCache.get(f)?.[key];
+  return (Array.isArray(f[key])&&f[key].some(Number.isFinite))||!!extraCache.get(f)?.[key];
 }
 function chooseMapLayer(key){
   if(!mapLayers[key])return;
@@ -106,13 +113,33 @@ function chooseMapLayer(key){
 }
 function syncAnalysis(){
   const f=dataset?.frames[frame],available=fieldAvailable(f,activeLayer);
+  const forecast=forecastDataset?.frames||[],keys=Object.keys(mapLayers);
+  const count=keys.filter(k=>fieldAvailable(f,k)).length;
+  const forecastCount=forecast.filter(x=>fieldAvailable(x,activeLayer)).length;
   for(const b of document.querySelectorAll('[data-map-layer]')){
-    const k=b.dataset.mapLayer;
+    const k=b.dataset.mapLayer,has=fieldAvailable(f,k);
     b.setAttribute('aria-pressed',k===activeLayer);
-    b.dataset.available=String(fieldAvailable(f,k));
+    b.dataset.available=String(has);
+    b.hidden=availableOnly&&!has;
+    b.querySelector('.layer-badge').textContent=has?'Ready':forecast.some(x=>fieldAvailable(x,k))?'Other frame':'No data';
+  }
+  for(const option of document.getElementById('mapLayer').options){
+    const has=fieldAvailable(f,option.value);
+    option.textContent=mapLayers[option.value][0]+(has?'':' · unavailable here');
+    option.hidden=availableOnly&&!has&&option.value!==activeLayer;
   }
   const state=document.getElementById('layerAvailability');
-  state.textContent=available?'GFS '+(historyMode?'archive':'forecast')+(activeLayer==='accum'?' · since model run':''):(dataset?'Field not available in this frame':'Waiting for data');
+  state.textContent=available?'GFS '+(historyMode?'archive':'forecast')+(activeLayer==='accum'?' · since model run':''):(dataset?'Unavailable at this time':'Waiting for data');
+  document.getElementById('layerCount').textContent=count+' / '+keys.length+' layers ready';
+  document.getElementById('jumpForecast').hidden=available||!forecastCount;
+  document.getElementById('layerExplanation').textContent=available?
+    (activeLayer==='depth'?'Snow already on the ground, as modeled by GFS. Playback shows accumulation and melt at model resolution.':'Available globally at this timestamp. Zoom changes the map, not the data source.'):
+    !dataset?'Waiting for a forecast or archive frame.':
+    forecastCount?'This layer is missing at the selected time. It is available in '+forecastCount+' of '+forecast.length+' current forecast frames.':
+    historyMode?'This archive frame does not contain this field, and the current forecast has no usable copy. Older archives cannot be retroactively filled.':
+    (dataset.schema||0)<17?'The loaded forecast predates v17. Run the GitHub forecast workflow and refresh.':
+    f.extra?.[activeLayer]?'The field was published but could not be decoded on this device. Try refreshing or a current browser.':
+    'NOAA did not supply a usable field in the current forecast, or the collector omitted it to stay within the file limit. Changing zoom will not restore it.';
   // Avoid replacing DOM during every wind-animation frame.
   const legend=document.getElementById('mapLegend');
   const key=[activeLayer,rain,wind,available].join('|');
@@ -221,11 +248,21 @@ function initAnalysis(){
   const buttons=document.getElementById('layerButtons'),menu=document.getElementById('mapLayer'),chart=document.getElementById('chartMetric');
   for(const [k,l] of Object.entries(mapLayers)){
     const b=document.createElement('button');b.type='button';b.className='layer-choice';b.dataset.mapLayer=k;b.setAttribute('aria-pressed',k==='precip');
-    b.innerHTML='<span class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+symbols[l[6]]+'</svg></span><span>'+l[0]+'</span>';
+    b.innerHTML='<span class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+symbols[l[6]]+'</svg></span><span>'+l[0]+'</span><small class="layer-badge"></small>';
     b.onclick=()=>chooseMapLayer(k);buttons.append(b);
     const o=document.createElement('option');o.value=k;o.textContent=l[0];menu.append(o);
   }
   menu.onchange=()=>chooseMapLayer(menu.value);
+  const filter=document.getElementById('availableFilter');
+  filter.onclick=()=>{availableOnly=!availableOnly;filter.setAttribute('aria-pressed',availableOnly);syncAnalysis()};
+  document.getElementById('jumpForecast').onclick=async()=>{
+    const targetTime=Date.parse(dataset?.frames[frame]?.time)||Date.now();
+    const list=forecastDataset?.frames||[];
+    let best=-1,delta=Infinity;
+    list.forEach((f,i)=>{const d=Math.abs(Date.parse(f.time)-targetTime);if(fieldAvailable(f,activeLayer)&&d<delta){best=i;delta=d}});
+    if(best<0)return;
+    await mode(0);frame=best;document.getElementById('time').value=frame;rasterKey='';readings();
+  };
   for(const k of chartKeys){const o=document.createElement('option');o.value=k;o.textContent=chartLabel(k)[0];chart.append(o)}
   chart.onchange=drawLocalChart;
   const canvas=document.getElementById('forecastChart');
