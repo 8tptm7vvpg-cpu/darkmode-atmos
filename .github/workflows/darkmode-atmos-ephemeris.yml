@@ -1,0 +1,43 @@
+name: ATMOS NASA ephemeris
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 7 1 * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atmos-forecast
+  cancel-in-progress: false
+
+jobs:
+  ephemeris:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/darkmode-atmos
+          key: nasa-de440s-3917ee56769db332790c751e2168843d
+
+      - run: pip install 'numpy<3' 'skyfield==1.53' requests
+
+      - name: Download and validate NASA ephemeris
+        run: python darkmode-atmos-ephemeris.py
+
+      - name: Save validated coordinates
+        run: |
+          git config user.name 'ATMOS ephemeris'
+          git config user.email 'atmos@users.noreply.github.com'
+          git add darkmode-atmos-ephemeris.json
+          git diff --cached --quiet || git commit -m 'Refresh validated JPL ephemeris'
+          git push
