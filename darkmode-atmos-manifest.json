@@ -1,1 +1,1 @@
-{"run": "2026-12-23T06:00:00+00:00", "file": "darkmode-atmos-forecast.json"}
+{"run": "2026-12-23T06:00:00+00:00", "file": "darkmode-atmos-forecast.json", "schema": 16, "extraFields": ["accum"], "bytes": 87910095}
