@@ -35,6 +35,7 @@ jobs:
           mkdir -p /tmp/atmos-site
           cp index.html darkmode-atmos-*.js darkmode-atmos-*.css darkmode-atmos-manifest.json darkmode-atmos-forecast.json darkmode-atmos-regions.json /tmp/atmos-site/
           cp -r darkmode-atmos-history /tmp/atmos-site/
+          if [ -f darkmode-atmos-ephemeris.json ]; then cp darkmode-atmos-ephemeris.json /tmp/atmos-site/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/atmos-site
