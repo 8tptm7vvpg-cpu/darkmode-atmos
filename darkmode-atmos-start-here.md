@@ -1,8 +1,16 @@
-# DARKMODE ATMOS 20
+# DARKMODE ATMOS 20.1 — startup hotfix
+
+## Already deployed version 20? Replace only three files
+
+The live browser reported a duplicate global `skyKey` declaration (also `skyCanvas`) in the astronomy scripts, then `updateCelestial is not defined` during weather startup. This prevented the intro from starting and dismissing. Version 20.1 renames the celestial-only cache variables, isolates the intro in index.html, schedules independent teardown before canvas initialization, and delays the heavy forecast cache/fetch until the intro finishes. All script tags use the 20.1 cache-busting version.
+
+At the root of your existing GitHub repository, replace **index.html**, **darkmode-atmos-celestial.js** and **darkmode-atmos-weather.js** from this folder. Commit all three together. Do not delete any other files. Leave the workflows and data untouched. Run **ATMOS forecast** once, wait for deploy, then open https://8tptm7vvpg-cpu.github.io/darkmode-atmos/?v=20.1 and verify the title/footer.
+
+Validation: all eleven classic scripts passed a combined global-scope syntax check (the original 20 failed). Isolated intro tests passed with normal canvas, a throwing canvas and a null canvas: the overlay was dismissed and the forecast gate released in each case. Actual live rendering of 20.1 awaits deployment.
 
 ## Upgrade from the working version 19.1 (iPhone / GitHub)
 
-1. Unzip DARKMODE-ATMOS-20.zip in the iPhone Files app. Open its DARKMODE-ATMOS-20 folder.
+1. Unzip DARKMODE-ATMOS-20.1.zip in the iPhone Files app. Open its DARKMODE-ATMOS-20.1 folder.
 2. In your existing GitHub darkmode-atmos repository, choose Add file → Upload files. Replace/add these **nine** files at the repository root (not in a nested version folder):
 
    - index.html
@@ -17,7 +25,7 @@
 
 3. Commit all nine files to the default branch, ideally in one commit.
 4. Open Actions → ATMOS forecast → Run workflow. Wait for the forecast and Publish ATMOS/deploy jobs to finish.
-5. Open https://8tptm7vvpg-cpu.github.io/darkmode-atmos/?v=20 and verify the page title/footer says DARKMODE ATMOS 20.
+5. Open https://8tptm7vvpg-cpu.github.io/darkmode-atmos/?v=20.1 and verify the page title/footer says DARKMODE ATMOS 20.1.
 
 No additional Action, API key, external image request or NASA ephemeris rerun is required for this upgrade. The existing workflow copies darkmode-atmos-*.js and darkmode-atmos-*.css, so it will publish the packaged sky and galaxy images automatically. Keep the verified darkmode-atmos-ephemeris.json, the forecast and region JSON files and darkmode-atmos-history directory. Do not delete them. Keep .github hidden and leave both existing workflows unchanged. The full source bundle includes the two original workflows for reference/recovery only.
 

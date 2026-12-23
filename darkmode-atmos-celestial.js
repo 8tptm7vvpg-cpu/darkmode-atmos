@@ -55,20 +55,20 @@ function phaseDisc(x,y,r,a){
   for(let i=48;i>=0;i--){const y=-r+2*r*i/48,half=Math.sqrt(Math.max(0,r*r-y*y));ctx.lineTo(side*k*half,y)}
   ctx.closePath();ctx.fill();ctx.restore();ctx.strokeStyle='#9eafc6';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
 }
-let skyKey='',skyCanvas=document.createElement('canvas'),skyCtx=skyCanvas.getContext('2d');
+let celestialSkyKey='',celestialSkyCanvas=document.createElement('canvas'),celestialSkyCtx=celestialSkyCanvas.getContext('2d');
 function paintCelestialSurface(){
   const t=celestialTime(),a=astronomy(t),p=project(a.sun);
   const key=[W,H,R.toFixed(2),...p.map(x=>x.toFixed(3))].join('|');
-  if(key!==skyKey){
-    skyKey=key;const w=skyCanvas.width=Math.max(1,Math.ceil(W/3)),h=skyCanvas.height=Math.max(1,Math.ceil(H/3)),im=skyCtx.createImageData(w,h);
+  if(key!==celestialSkyKey){
+    celestialSkyKey=key;const w=celestialSkyCanvas.width=Math.max(1,Math.ceil(W/3)),h=celestialSkyCanvas.height=Math.max(1,Math.ceil(H/3)),im=celestialSkyCtx.createImageData(w,h);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){
       const x=((i+.5)*W/w-W/2)/R,y=(H/2-(j+.5)*H/h)/R,rr=x*x+y*y;if(rr>1)continue;
       const light=x*p[0]+y*p[1]+Math.sqrt(1-rr)*p[2],idx=(j*w+i)*4;
       if(light<.08){im.data[idx]=5;im.data[idx+1]=11;im.data[idx+2]=28;im.data[idx+3]=Math.round(220*clamp((.08-light)/.24,0,1));}
       else{im.data[idx]=255;im.data[idx+1]=218;im.data[idx+2]=142;im.data[idx+3]=Math.round(22*light);}
-    }skyCtx.putImageData(im,0,0);
+    }celestialSkyCtx.putImageData(im,0,0);
   }
-  ctx.drawImage(skyCanvas,0,0,W,H);
+  ctx.drawImage(celestialSkyCanvas,0,0,W,H);
   if(p[2]>0){const [x,y]=xy(p);ctx.fillStyle='#ffe6a5';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();}
 }
 let orbitAnchor=null,orbitSamples=[];
