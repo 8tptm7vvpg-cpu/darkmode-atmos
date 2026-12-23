@@ -1,10 +1,18 @@
 /* Offline low-precision astronomy. Not an eclipse or navigation ephemeris. */
 let celestialMode=false,spaceOffset=0,spaceFollowing=true,spacePlaying=false;
-const spaceDay=86400000,spaceStart=Math.floor(Date.now()/spaceDay)*spaceDay;
+const spaceDay=86400000,spaceHour=3600000;
+let spaceStart=Math.floor(Date.now()/spaceDay)*spaceDay,spaceSpan=24,spaceRate=.5,spaceRenderedTime=null,spaceLastTick=0,spaceLastDraw=0,spaceLastUI=0;
+const SPACE_MINUTE_STEP=5/60;
+function advanceSpaceOffset(offset,elapsedMs,hoursPerSecond,span){
+  return Math.min(span,offset+Math.max(0,Math.min(100,elapsedMs))*hoursPerSecond/1000);
+}
+function weatherSpaceTime(){return Date.parse(dataset?.frames[frame]?.time)||Date.now()}
+function desiredSpaceTime(){return spaceFollowing?weatherSpaceTime():spaceStart+spaceOffset*spaceHour}
+
 const circle360=x=>((x%360)+360)%360;
 const dsin=x=>Math.sin(x*rad),dcos=x=>Math.cos(x*rad);
 const wrapLon=x=>circle360(x+180)-180;
-function astronomy(t){
+function approximateAstronomy(t){
   const d=t/spaceDay-10956; // days since 2000 Jan 0.0 UT
   const ob=23.4393-3.563e-7*d,gmst=circle360(280.46061837+360.98564736629*(d-1.5));
   const sm=circle360(356.0470+.9856002585*d),sw=282.9404+4.70935e-5*d,se=.016709-1.151e-9*d;
@@ -24,7 +32,8 @@ function astronomy(t){
   const phase=circle360(ml-sl),lit=(1-dcos(mb)*dcos(ml-sl))/2;
   return {sun:[wrapLon(sun[0]-gmst),sun[1]],moon:[wrapLon(moon[0]-gmst),moon[1]],moonRA:moon[0],gmst,phase,lit};
 }
-function celestialTime(){return spaceFollowing?(Date.parse(dataset?.frames[frame]?.time)||Date.now()):spaceStart+spaceOffset*3600000}
+function astronomy(t){return jplAstronomy(t)||approximateAstronomy(t)}
+function celestialTime(){return spaceRenderedTime??desiredSpaceTime()}
 function solarAlt(t,loc){const a=astronomy(t).sun;return Math.asin(dsin(loc[1])*dsin(a[1])+dcos(loc[1])*dcos(a[1])*dcos(loc[0]-a[0]))/rad}
 function sunEvents(t,loc){
   const shift=loc[0]/360*spaceDay,base=Math.floor((t+shift)/spaceDay)*spaceDay-shift;
@@ -62,50 +71,126 @@ function paintCelestialSurface(){
   ctx.drawImage(skyCanvas,0,0,W,H);
   if(p[2]>0){const [x,y]=xy(p);ctx.fillStyle='#ffe6a5';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();}
 }
+let orbitAnchor=null,orbitSamples=[];
+function sampleOrbit(t){
+  // Keep the illustrative orbital track stable for the session. Actual Moon positions
+  // still use the time-dependent ephemeris, and the frame rotates with Earth.
+  if(orbitAnchor===null||Math.abs(t-orbitAnchor)>45*spaceDay){
+    orbitAnchor=Math.floor(t/spaceDay)*spaceDay;
+    orbitSamples=Array.from({length:111},(_,i)=>{const a=astronomy(orbitAnchor+i/110*27.32166*spaceDay);return [a.moonRA,a.moon[1]]});
+  }
+  return orbitSamples;
+}
 function paintCelestialOrbit(){
   const t=celestialTime(),a=astronomy(t);if(z>1.25)return;
   const orbit=Math.min(W,H)*.425,center=[W/2,H/2],sun=project(a.sun),moon=project(a.moon);
-  const projectOrbit=(offset)=>{const when=astronomy(t+offset*spaceDay);return project([wrapLon(when.moonRA-a.gmst),when.moon[1]])};
+  const points=sampleOrbit(t);
   ctx.save();ctx.lineWidth=1;ctx.setLineDash([3,5]);ctx.strokeStyle='#56718b';
   // Draw only orbit portions visible outside or in front of Earth.
   let previous=null;
-  for(let i=0;i<=110;i++){const p=projectOrbit(i/110*27.32166),x=center[0]+orbit*p[0],y=center[1]-orbit*p[1];const visible=p[2]>=0||Math.hypot(x-center[0],y-center[1])>R;if(previous&&visible&&previous.visible){ctx.beginPath();ctx.moveTo(previous.x,previous.y);ctx.lineTo(x,y);ctx.stroke()}previous={x,y,visible}}
+  for(const [ra,dec] of points){const p=project([wrapLon(ra-a.gmst),dec]),x=center[0]+orbit*p[0],y=center[1]-orbit*p[1];const visible=p[2]>=0||Math.hypot(x-center[0],y-center[1])>R;if(previous&&visible&&previous.visible){ctx.beginPath();ctx.moveTo(previous.x,previous.y);ctx.lineTo(x,y);ctx.stroke()}previous={x,y,visible}}
   ctx.setLineDash([]);const sx=center[0]+sun[0]*orbit,sy=center[1]-sun[1]*orbit;
   const mx=center[0]+moon[0]*orbit,my=center[1]-moon[1]*orbit;
   const hidden=moon[2]<0&&Math.hypot(mx-center[0],my-center[1])<R;
-  if(!hidden)phaseDisc(mx,my,Math.max(9,Math.min(17,orbit*.08)),a);
-  ctx.font='600 11px system-ui';ctx.textAlign='center';ctx.fillStyle='#dcecff';
-  if(hidden)ctx.fillText('Moon behind Earth (schematic)',center[0],H-29);
-  else ctx.fillText('Moon',mx,my+25);
-  if(sun[2]>=0||Math.hypot(sx-center[0],sy-center[1])>R){ctx.fillStyle='#ffca6d';ctx.beginPath();ctx.arc(sx,sy,7,0,Math.PI*2);ctx.fill();ctx.fillText('Sun direction',sx,sy-13)}
+  const moonRadius=Math.max(9,Math.min(17,orbit*.08));
+  ctx.font='600 11px system-ui';ctx.textAlign='center';
+  // A faint outlined marker tracks an occluded body without claiming it is visible.
+  if(hidden){ctx.setLineDash([2,3]);ctx.strokeStyle='#90a6c3a0';ctx.beginPath();ctx.arc(mx,my,moonRadius,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#aabbd2';ctx.fillText('Moon · behind Earth',mx,my+25)}
+  else{phaseDisc(mx,my,moonRadius,a);ctx.fillStyle='#dcecff';ctx.fillText('Moon',mx,my+25)}
+  const sunHidden=sun[2]<0&&Math.hypot(sx-center[0],sy-center[1])<R;
+  if(sunHidden){ctx.strokeStyle='#ffca6d99';ctx.setLineDash([2,3]);ctx.beginPath();ctx.arc(sx,sy,8,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#e9c990';ctx.fillText('Sun · far side',sx,sy-13)}
+  else{const glow=ctx.createRadialGradient(sx,sy,2,sx,sy,18);glow.addColorStop(0,'#fff0c6');glow.addColorStop(.35,'#ffca6d');glow.addColorStop(1,'#ffc45b00');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sx,sy,18,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffca6d';ctx.fillText('Sun direction',sx,sy-15)}
   ctx.restore();
 }
-let spaceInfoKey='';
+let spaceInfoKey='',spaceEventKey='',spaceEvents=null;
 function updateCelestial(){
   if(!celestialMode)return;
   const t=celestialTime(),key=[Math.floor(t/60000),...selected,spaceFollowing].join('|');
   if(key===spaceInfoKey)return;spaceInfoKey=key;
-  const a=astronomy(t),e=sunEvents(t,selected),fmt=x=>x===null?'—':new Date(x).toISOString().slice(5,16).replace('T',' ')+' UTC';
+  const eventKey=[Math.floor((t+selected[0]/360*spaceDay)/spaceDay),...selected].join('|');if(eventKey!==spaceEventKey){spaceEventKey=eventKey;spaceEvents=sunEvents(t,selected)}
+  const a=astronomy(t),e=spaceEvents,fmt=x=>x===null?'—':new Date(x).toISOString().slice(5,16).replace('T',' ')+' UTC';
+  document.getElementById('spaceSource').textContent=a.jpl?'NASA/JPL DE440s positions · modeled sunrise/sunset and horizon':'Approximate Sun/Moon calculations · verified JPL data unavailable at this date';
   document.getElementById('spaceDate').textContent=new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC';
   const metrics=[['Moon phase',phaseNames[Math.round(a.phase/45)%8]],['Illumination',Math.round(a.lit*100)+'%'],['Sunrise',fmt(e.rise)],['Sunset',fmt(e.set)],['Sun altitude',solarAlt(t,selected).toFixed(1)+'°'],['Daylight',e.rise!==null&&e.set!==null?((e.set-e.rise)/3600000).toFixed(1)+' h':e.polar]];
   document.getElementById('spaceMetrics').innerHTML=metrics.map(([n,v])=>'<div class="metric"><small>'+n+'</small><strong>'+v+'</strong></div>').join('');
 }
 function setCelestial(on){
-  celestialMode=on;spacePlaying=false;document.getElementById('spacePlay').textContent='▶';
+  if(!on&&solarMode)leaveSolar();
+  celestialMode=on;setSpacePlaying(false);
   document.getElementById('spaceToggle').setAttribute('aria-pressed',on);
   document.getElementById('spaceToggle').setAttribute('aria-label',on?'Switch to weather view':'Switch to Sun and Moon view');
-  document.getElementById('spaceToggle').innerHTML=on?'☀ Weather view':'<span aria-hidden="true">☾</span> Sun &amp; Moon';
+  document.getElementById('spaceToggle').title=on?'Weather view':'Sun & Moon';
   document.getElementById('celestialPanel').hidden=!on;
   document.getElementById('mapLegend').hidden=on;
-  if(on){target=1;playing=false;document.getElementById('play').textContent='▶';}
+  if(on){loadEphemeris();target=1;playing=false;document.getElementById('play').textContent='▶';spaceRenderedTime=desiredSpaceTime();if(spaceFollowing)alignSpaceRange(spaceRenderedTime);}
+  spaceLastTick=0;spaceLastDraw=0;spaceLastUI=0;
   rasterKey='';analysisKey='';spaceInfoKey='';updateCelestial();dirty=true;
+}
+function alignSpaceRange(t){
+  spaceStart=Math.floor(t/spaceDay)*spaceDay;
+  spaceOffset=Math.min(spaceSpan,Math.max(0,(t-spaceStart)/spaceHour));
+  syncSpaceSlider();
+}
+function syncSpaceSlider(){
+  const slider=document.getElementById('spaceTime');
+  slider.max=spaceSpan;slider.value=spaceOffset;
+  const date=t=>new Date(t).toISOString().slice(5,10).replace('-','/');
+  document.getElementById('spaceRangeStart').textContent=date(spaceStart)+' 00:00';
+  document.getElementById('spaceRangeEnd').textContent=date(spaceStart+spaceSpan*spaceHour)+' 00:00';
+}
+function setSpacePlaying(on){
+  spacePlaying=on;const play=document.getElementById('spacePlay');
+  play.textContent=on?'Ⅱ':'▶';play.setAttribute('aria-label',on?'Pause celestial playback':'Animate celestial timeline');
+}
+function followSpace(on){
+  if(spaceFollowing===on)return;
+  const t=celestialTime();
+  spaceFollowing=on;
+  document.getElementById('spaceSync').setAttribute('aria-pressed',on);
+  alignSpaceRange(on?weatherSpaceTime():t);
+  spaceInfoKey='';updateCelestial();dirty=true;
+}
+function tickCelestial(now){
+  if(!celestialMode){spaceLastTick=0;return}
+  const elapsed=spaceLastTick?Math.min(100,Math.max(0,now-spaceLastTick)):0;
+  spaceLastTick=now;
+  if(spacePlaying){
+    spaceOffset=advanceSpaceOffset(spaceOffset,elapsed,spaceRate,spaceSpan);
+    if(spaceOffset>=spaceSpan)setSpacePlaying(false);
+  }
+  const desired=desiredSpaceTime(),before=spaceRenderedTime??desired,diff=desired-before;
+  // Small scrubs and forecast-frame changes ease into position. Large jumps
+  // are deliberate date navigation and snap instead of whipping around Earth.
+  const next=Math.abs(diff)>8*spaceHour?desired:Math.abs(diff)<500?desired:spacePlaying?desired:before+diff*(1-Math.exp(-elapsed/100));
+  spaceRenderedTime=next;
+  if(spaceFollowing&&(desired<spaceStart||desired>spaceStart+spaceSpan*spaceHour))alignSpaceRange(desired);
+  if(now-spaceLastUI>=200){
+    spaceLastUI=now;
+    if(spaceFollowing){spaceOffset=Math.min(spaceSpan,Math.max(0,(desired-spaceStart)/spaceHour));}
+    if(spacePlaying||spaceFollowing)document.getElementById('spaceTime').value=spaceOffset;
+    updateCelestial();
+  }
+  if(now-spaceLastDraw>=32&&Math.abs(next-before)>.1){spaceLastDraw=now;dirty=true}
 }
 document.addEventListener('DOMContentLoaded',()=>{
   const el=id=>document.getElementById(id);
   el('spaceToggle').onclick=()=>setCelestial(!celestialMode);el('spaceBack').onclick=()=>setCelestial(false);
-  function follow(on){spaceFollowing=on;el('spaceSync').setAttribute('aria-pressed',on);spaceInfoKey='';updateCelestial();dirty=true}
-  el('spaceSync').onclick=()=>{spacePlaying=false;el('spacePlay').textContent='▶';follow(!spaceFollowing)};
-  el('spaceTime').oninput=e=>{spaceOffset=+e.target.value;follow(false)};
-  el('spacePlay').onclick=()=>{spacePlaying=!spacePlaying;if(spacePlaying)follow(false);el('spacePlay').textContent=spacePlaying?'Ⅱ':'▶'};
-  setInterval(()=>{if(!celestialMode)return;if(spacePlaying){spaceOffset=(spaceOffset+3)%745;el('spaceTime').value=spaceOffset;dirty=true;}updateCelestial();if(spaceFollowing&&!dataset)dirty=true;},180);
+  el('spaceSync').onclick=()=>{setSpacePlaying(false);followSpace(!spaceFollowing)};
+  el('spaceRange').onchange=e=>{
+    const t=celestialTime();setSpacePlaying(false);spaceSpan=+e.target.value;alignSpaceRange(t);spaceInfoKey='';updateCelestial();dirty=true;
+  };
+  el('spaceSpeed').onchange=e=>{spaceRate=+e.target.value};
+  el('spaceTime').oninput=e=>{
+    const requested=+e.target.value,anchor=spaceStart;
+    setSpacePlaying(false);
+    if(spaceFollowing){followSpace(false);spaceStart=anchor;}
+    spaceOffset=requested;syncSpaceSlider();dirty=true;
+  };
+  el('spacePlay').onclick=()=>{
+    if(spacePlaying){setSpacePlaying(false);return}
+    followSpace(false);
+    if(spaceOffset>=spaceSpan){spaceOffset=0;spaceRenderedTime=spaceStart;syncSpaceSlider()}
+    setSpacePlaying(true);
+  };
+  syncSpaceSlider();
 });

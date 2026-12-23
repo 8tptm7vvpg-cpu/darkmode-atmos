@@ -14,7 +14,7 @@
 .legend-item{display:inline-flex;align-items:center;gap:7px;color:#e4eaf0}
 .intensity{display:inline-block;width:36px;height:8px;border-radius:6px}
 .rain-scale{background:linear-gradient(90deg,rgba(101,217,255,.15),#245bff)}
-.snow-scale{background:linear-gradient(90deg,rgba(255,255,255,.12),#fff);border:1px solid #ffffff24}
+.snow-scale{background:linear-gradient(90deg,#fff,#ff9cda,#ff28a8);border:1px solid #ffffff24}
 #intro{isolation:isolate;overflow:hidden}
 #introWind{z-index:0;display:block;pointer-events:none}
 .introBrand{z-index:1}
@@ -138,6 +138,29 @@
 .space-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:12px}
 .space-metrics .metric strong{font-size:15px}
 #celestialPanel>small{font-size:11px;color:#a7b9cc;line-height:1.5}#celestialPanel a{color:#83d5ff}
-.space-switch{display:flex;justify-content:flex-end;margin:7px 0 10px}
-#spaceToggle{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid #6bc8ff;border-radius:10px;background:linear-gradient(145deg,#b3eaff,#299fff 60%,#3078ed);color:#061322;font:800 13px system-ui;min-height:38px}
-#spaceToggle span{font-size:19px;line-height:1}
+/* v18: celestial toggle is the fourth map control, with the same dimensions. */
+#spaceToggle.atmos-control{opacity:1!important}
+#spaceToggle.atmos-control[aria-pressed=true]{outline:2px solid #d1f3ff;outline-offset:2px}
+#spaceToggle.atmos-control svg{width:29px;height:29px}
+.space-options{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.space-options label{flex:1;min-width:125px;display:flex;align-items:center;gap:6px;color:#a7b9cc;font:600 11px system-ui}
+.space-options select{min-width:0;flex:1;background:#101c28;color:#e8f6ff;border:1px solid #405970;border-radius:8px;padding:8px;font:600 11px system-ui}
+.space-time input{height:26px;touch-action:pan-y}
+.space-time strong{font-variant-numeric:tabular-nums}
+
+/* v19 solar-system mode */
+.ephemeris-status{font:12px/1.5 system-ui;color:#9dcdea;margin:9px 0}
+#solarOpen,#ephemerisRetry,#solarBack{padding:9px 11px;border:1px solid #80caff;background:linear-gradient(145deg,#a6e7ff,#369eff 60%,#1b67e7);border-radius:9px;color:#091525;font:800 12px system-ui;min-height:37px}
+#solarOpen:disabled{opacity:.43;cursor:not-allowed}
+.space-head{flex-wrap:wrap}.space-head h2{flex:1}
+#solarPanel{background:linear-gradient(150deg,#101b29,#05080d);border-radius:14px;border:1px solid #263a4d;margin:12px auto;padding:14px}
+.solar-head,.solar-player,.solar-body-select{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.solar-head h2{font-size:20px;margin:0}.solar-head small{color:#8fcff8;font-size:11px}
+.solar-player{margin:17px 0}.solar-track{flex:1;min-width:0}.solar-track strong{font:600 13px ui-monospace,monospace;color:#b7e3ff}
+#solarTime{display:block;width:100%;height:27px;accent-color:#83d5ff}
+.solar-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin:0 0 12px}
+.solar-options label,.solar-body-select label{font:600 11px system-ui;color:#a9bdd2}
+.solar-options input,.solar-options select,.solar-body-select select{display:block;width:100%;min-width:0;border:1px solid #405970;background:#101c28;color:#e8f6ff;border-radius:8px;padding:10px 7px;font:600 12px system-ui;min-height:36px;color-scheme:dark}
+.solar-body-select{margin:10px 0}.solar-body-select select{flex:1}
+#solarAccuracy,.solar-help{color:#a5b9ca;font:11px/1.5 system-ui}.solar-help{margin:7px 0 0}
+#solarPanel .metric strong{overflow-wrap:anywhere}

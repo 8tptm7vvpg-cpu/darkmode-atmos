@@ -59,7 +59,7 @@ const mapLayers={
   dew:['Dew point','°F',0,85,tempColors,null,'drop'],
   feels:['Feels like','°F',-20,110,tempColors,null,'temp'],
   accum:['Run precip. total','mm',0,100,['#183b70','#48c7fa','#70edb1','#ffff8b','#d55aff'],.05,'rain'],
-  depth:['Snow depth','in',0,24,['#7886a1','#b4c9ed','#fff'],.05,'snow'],
+  depth:['Snow depth','in',0,24,['#ffffff','#ff9cda','#ff28a8'],.05,'snow'],
   frozen:['Frozen precip.','%',0,100,['#682dbe','#b574ff','#fff'],1,'snow'],
   frzr:['Freezing rain','index',0,1,['#9a35f9','#e4a7ff','#fff'],.05,'ice'],
   icep:['Sleet','index',0,1,['#9840f8','#debdff','#fff'],.05,'ice'],
