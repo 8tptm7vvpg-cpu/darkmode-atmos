@@ -17,7 +17,7 @@ BODY_IDS = {"Sun": 10, "Mercury": 199, "Venus": 299, "Earth": 399, "Moon": 301,
 REFERENCE_JD = 2461397.5
 REFERENCE_MARS = np.array([-1.388086580579874e8, 2.023088849819129e8, 7.643165557000622e6])
 POSITION_STEP = 21600
-DIRECTION_STEP = 1800
+DIRECTION_STEPS = (600, 300)  # 10 minutes; retry at 5 minutes if needed
 DAY = 86400
 
 def checksum(path):
@@ -96,25 +96,35 @@ def main():
             interp=hermite(p[:-1],p[1:],v[:-1],v[1:],fraction,POSITION_STEP)
             max_err=max(max_err,float(np.max(np.linalg.norm(interp-exact[name][0],axis=1))))
     if max_err>5:raise RuntimeError(f"Position interpolation exceeds 5 km: {max_err}")
-    # Earth-fixed apparent directions have a much higher time sampling cadence.
-    dn=days*DAY//DIRECTION_STEP+1
-    earth_dir=directions(eph,utc_series(ts,start,dn,DIRECTION_STEP))
-    max_angle=0.0
-    # Quarter-point and midpoint tests, sampled every 24h over the full window.
-    ids=np.arange(0,dn-1,DAY//DIRECTION_STEP)
-    for fraction in (.25,.5,.75):
-        times=ts.from_datetimes([start+dt.timedelta(seconds=(int(i)+fraction)*DIRECTION_STEP) for i in ids])
-        actual=directions(eph,times)
-        for k in (0,3):
-            interp=unit_rows((1-fraction)*earth_dir[ids,k:k+3]+fraction*earth_dir[ids+1,k:k+3])
-            angle=np.degrees(np.arccos(np.clip(np.sum(interp*actual[:,k:k+3],axis=1),-1,1)))
-            max_angle=max(max_angle,float(np.max(angle)))
-    if max_angle>.01:raise RuntimeError(f"Sun/Moon direction interpolation exceeds .01 degree: {max_angle}")
+    # Earth-fixed direction vectors sweep across small circles as Earth rotates.
+    # Shorter intervals reduce normalized-linear interpolation curvature error.
+    # Keep the original 0.01-degree gate; increase resolution instead of relaxing it.
+    for direction_step in DIRECTION_STEPS:
+        dn=days*DAY//direction_step+1
+        print(f"Testing Sun/Moon directions at {direction_step//60}-minute cadence ({dn} samples)",flush=True)
+        earth_dir=directions(eph,utc_series(ts,start,dn,direction_step))
+        max_angle=0.0
+        # Three interior points every 3 hours across the entire cache interval.
+        ids=np.arange(0,dn-1,3*3600//direction_step)
+        for fraction in (.25,.5,.75):
+            times=ts.from_datetimes([start+dt.timedelta(seconds=(int(i)+fraction)*direction_step) for i in ids])
+            actual=directions(eph,times)
+            for k in (0,3):
+                interp=unit_rows((1-fraction)*earth_dir[ids,k:k+3]+fraction*earth_dir[ids+1,k:k+3])
+                angle=np.degrees(np.arccos(np.clip(np.sum(interp*actual[:,k:k+3],axis=1),-1,1)))
+                max_angle=max(max_angle,float(np.max(angle)))
+        print(f"Sampled Sun/Moon direction maximum: {max_angle:.8f} degree (limit 0.01)",flush=True)
+        if max_angle<=.01:
+            break
+        print("Increasing direction resolution; no data published yet",flush=True)
+        del earth_dir
+    else:
+        raise RuntimeError(f"Sun/Moon direction interpolation exceeds .01 degree: {max_angle}")
     payload={"schema":1,"source":"NASA/JPL DE440s","kernelMd5":MD5,"kernelUrl":URL,
              "frame":"Ecliptic J2000, Sun-centered geometric states, km and km/s",
              "outerBodyDefinition":"Mars, Jupiter, Saturn, Uranus, Neptune and Pluto system barycenters",
              "start":start.isoformat(),"end":(start+dt.timedelta(days=days)).isoformat(),
-             "generated":now.isoformat(),"stepSeconds":POSITION_STEP,"directionStepSeconds":DIRECTION_STEP,
+             "generated":now.isoformat(),"stepSeconds":POSITION_STEP,"directionStepSeconds":direction_step,
              "validation":{"horizonsMarsKm":round(ref_error,6),"sampledInterpolationKm":round(max_err,6),
                            "sampledDirectionDegrees":round(max_angle,8)},
              "bodies":{name:np.column_stack([np.round(p,3),np.round(v,9)]).tolist() for name,(p,v) in pos.items()},

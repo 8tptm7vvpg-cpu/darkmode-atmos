@@ -13,7 +13,7 @@ const unit=v=>{const d=vnorm(v);return v.map(n=>n/d)};
 function ephemerisValidate(d){
   if(d?.schema!==1||d.source!=='NASA/JPL DE440s'||d.kernelMd5!==SOLAR_MD5)throw Error('Unverified ephemeris metadata');
   const start=Date.parse(d.start),end=Date.parse(d.end),step=d.stepSeconds*1000,ds=d.directionStepSeconds*1000;
-  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||step!==21600000||ds!==1800000)throw Error('Invalid ephemeris coverage');
+  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||step!==21600000||![600000,300000].includes(ds))throw Error('Invalid ephemeris coverage');
   const count=(end-start)/step+1,dc=(end-start)/ds+1;
   if(!Number.isInteger(count)||!Number.isInteger(dc)||count<2||count>20000||dc>200000)throw Error('Invalid ephemeris dimensions');
   const v=d.validation;

@@ -1,9 +1,15 @@
-# DARKMODE ATMOS 19 — NASA solar system
+# DARKMODE ATMOS 19.1 — NASA solar-system accuracy patch
 
-## Upgrade from v18 (iPhone / Safari friendly)
+## Already installed version 19? Only replace three files
+
+The first GitHub run downloaded NASA data and reached the direction validation check, but the 30-minute interval produced 0.047088841184367035 degrees of sampled error, above the 0.01-degree limit. This patch increases Sun/Moon sample frequency to 10 minutes and retries at 5 minutes if required. The original validation limit remains unchanged and the browser accepts both finer cadences. The generated file will be larger than in v19.
+
+Upload only index.html, darkmode-atmos-ephemeris.py and darkmode-atmos-solar.js to the repository root. Do not modify the two existing workflows or delete weather data. Commit to your default branch. Start a **new** ATMOS NASA ephemeris run using Run workflow (do not re-run the old failed job, which may use its original commit). After it passes, run ATMOS forecast to deploy. Open https://8tptm7vvpg-cpu.github.io/darkmode-atmos/?v=19.1 and check the footer.
+
+## If upgrading from v18 (iPhone / Safari friendly)
 
 ### 1. Upload the app source files
-Extract DARKMODE-ATMOS-19.zip in Files. Open your existing darkmode-atmos GitHub repository, on its default branch. Choose Add file → Upload files and replace these seven files at repository root:
+Extract DARKMODE-ATMOS-19.1.zip in Files. Open your existing darkmode-atmos GitHub repository, on its default branch. Choose Add file → Upload files and replace these seven files at repository root:
 
 - index.html
 - darkmode-atmos-style.css
@@ -85,7 +91,7 @@ The two YAML files are also included in the hidden .github folder of the ZIP. Th
 4. Wait for it to complete (first run downloads the 31 MB kernel, installs dependencies and generates the validated data). Open the job and check the Download and validate NASA ephemeris log. It should show the Mars reference difference, verified coordinate sample counts, size and validation results.
 5. Confirm darkmode-atmos-ephemeris.json appears at repository root. It is generated automatically; do not create, upload, or edit it manually.
 6. Only after the NASA run succeeds, open ATMOS forecast → Run workflow to publish the current website (or let the next scheduled weather run publish). The ephemeris action does not independently deploy Pages; both actions share a concurrency group to avoid concurrent repository writes.
-7. Open https://8tptm7vvpg-cpu.github.io/darkmode-atmos/?v=19 and check the footer.
+7. Open https://8tptm7vvpg-cpu.github.io/darkmode-atmos/?v=19.1 and check the footer.
 
 The NASA workflow refreshes monthly on the first day of the month at 07:23 UTC. Existing weather refreshes remain unchanged. No NASA API key or new GitHub secret is required. The temporary NASA binary is cached on the runner, never committed to or served by the website. The compact generated JSON is the only new data file. If a workflow fails, check its log rather than bypassing the checks. If the Run workflow button is missing, confirm the workflow was committed on the default branch.
 
@@ -104,7 +110,7 @@ Published checksum: https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/plane
 JPL Horizons: https://ssd.jpl.nasa.gov/horizons/
 Skyfield uses the kernel offline to calculate geometric heliocentric states in the J2000 ecliptic reference frame and apparent Sun/Moon directions in Earth-fixed coordinates.
 The collector verifies NASA's published checksum and compares the Mars-system barycenter with a previously retrieved Horizons Mars center reference at JD 2461397.5 TDB (Dec 23, 2026). Publication requires difference <=100 km; the actual difference is included in the generated metadata. Mars, Jupiter, Saturn, Uranus, Neptune and Pluto are represented by system barycenters, not exact planet centers. This distinction matters for precision astronomy and is disclosed in the interface.
-Cubic Hermite interpolation uses six-hour position/velocity samples; publication is blocked if sampled quarter/midpoint interpolation errors exceed 5 km. Sun/Moon direction samples are every 30 minutes; sampled directional interpolation must stay within .01 degree. These checks are limited samples, not a universal accuracy guarantee. The browser verifies format, source identifiers, validation thresholds, coverage and finite values before drawing.
+Cubic Hermite interpolation uses six-hour position/velocity samples; publication is blocked if sampled quarter/midpoint interpolation errors exceed 5 km. Sun/Moon direction samples are every 10 minutes (automatic 5-minute retry if necessary); quarter/midpoint samples every 3 hours must stay within .01 degree. These checks are limited samples, not a universal accuracy guarantee. The browser verifies format, source identifiers, validation thresholds, coverage and finite values before drawing.
 
 ## Testing
-Local tests passed JavaScript/Python syntax, fixture schema and failure gates, Hermite interpolation, range checks, apparent direction selection and both workflow YAML parses. The Horizons reference coordinate response and NASA download/checksum publication were verified, but the actual DE440s generation and live browser deployment have not yet been run in this environment. The first GitHub NASA workflow is the authoritative integration test. If any verification fails, it does not publish new planet data.
+Local tests passed JavaScript/Python syntax, fixture schema and failure gates, Hermite interpolation, range checks, apparent direction selection and both workflow YAML parses. The Horizons reference coordinate response and NASA download/checksum publication were verified, but the actual DE440s generation and live browser deployment have not yet been run in this environment. The first GitHub run reached and failed the original interpolation accuracy test. The patched GitHub NASA workflow is the next authoritative integration test. If any verification fails, it does not publish new planet data.
