@@ -28,6 +28,17 @@ function ephemerisAt(t,name,d=ephemeris){
   const x=(t-d.startMs)/d.stepMs,i=Math.min(d.bodies[name].length-2,Math.floor(x)),f=x-i,a=d.bodies[name][i],b=d.bodies[name][i+1],step=d.stepMs/1000;
   return [0,1,2].map(k=>(2*f**3-3*f*f+1)*a[k]+(f**3-2*f*f+f)*step*a[k+3]+(-2*f**3+3*f*f)*b[k]+(f**3-f*f)*step*b[k+3]);
 }
+function ephemerisVelocity(t,name,d=ephemeris){
+ if(!d||!Number.isFinite(t)||t<d.startMs||t>d.endMs||!d.bodies[name])return null;
+ const a=d.bodies[name],x=(t-d.startMs)/d.stepMs,i=Math.min(a.length-2,Math.floor(x)),f=x-i,p=a[i],q=a[i+1],step=d.stepMs/1000;
+ return [0,1,2].map(k=>((6*f*f-6*f)*p[k]+(-6*f*f+6*f)*q[k])/step+(3*f*f-4*f+1)*p[k+3]+(3*f*f-2*f)*q[k+3]);
+}
+function angleBetween(a,b){return Math.acos(Math.max(-1,Math.min(1,vdot(unit(a),unit(b)))))*180/Math.PI}
+function jplGeometry(t){
+ const e=ephemerisAt(t,'Earth'),m=ephemerisAt(t,'Moon'),s=ephemerisAt(t,'Sun');if(!e||!m||!s)return null;
+ const es=vsub(s,e),em=vsub(m,e);
+ return {elongation:angleBetween(es,em),moonDistance:vnorm(em),sunDistance:vnorm(es),solarLongitude:(Math.atan2(es[1],es[0])*180/Math.PI+360)%360};
+}
 function jplAstronomy(t){
   const d=ephemeris;if(!d||t<d.startMs||t>d.endMs)return null;
   const x=(t-d.startMs)/d.directionStepMs,i=Math.min(d.earthDirections.length-2,Math.floor(x)),f=x-i,a=d.earthDirections[i],b=d.earthDirections[i+1];
@@ -49,14 +60,14 @@ async function loadEphemeris(force=false){
       const r=await fetch('darkmode-atmos-ephemeris.json',{cache:force?'reload':'no-cache'});
       if(!r.ok)throw Error('NASA file not yet published');
       ephemeris=ephemerisValidate(await r.json());
-      se('solarOpen').disabled=false;
+      
       se('ephemerisStatus').textContent='NASA/JPL DE440s verified · '+new Date(ephemeris.startMs).toISOString().slice(0,10)+' to '+new Date(ephemeris.endMs).toISOString().slice(0,10);
       // Invalidate approximate-mode caches as soon as authoritative data arrives.
       if(typeof orbitAnchor!=='undefined'){orbitAnchor=null;spaceInfoKey='';spaceEventKey='';updateCelestial();dirty=true}
       return ephemeris;
     }catch(e){
       se('ephemerisStatus').textContent=(ephemeris?'Using previously verified NASA data. ':'Solar system unavailable · ')+e.message;
-      se('solarOpen').disabled=!ephemeris;se('ephemerisRetry').hidden=false;
+      se('ephemerisRetry').hidden=false;
       return ephemeris;
     }finally{ephemerisPromise=null}
   })();
@@ -84,18 +95,28 @@ function updateSolarUI(){
   if(!p||!e)return;
   const sunDist=vnorm(p),earthDist=vnorm(vsub(p,e)),fmt=v=>Math.round(v).toLocaleString()+' km';
   const metrics=[['Selected body',solarSelected],['Distance from Sun',fmt(sunDist)],['Distance from Earth',fmt(earthDist)],['Sun distance (AU)',(sunDist/SOLAR_AU).toFixed(5)]];
+  const v=ephemerisVelocity(solarTime,solarSelected);
+  if(v&&solarSelected!=='Sun'){
+   metrics.push(['Heliocentric speed',vnorm(v).toFixed(2)+' km/s']);
+   const h=[p[1]*v[2]-p[2]*v[1],p[2]*v[0]-p[0]*v[2],p[0]*v[1]-p[1]*v[0]];
+   if(vnorm(h)>0)metrics.push(['Heliocentric orbit-plane tilt',(Math.atan2(Math.hypot(h[0],h[1]),h[2])*180/Math.PI).toFixed(3)+'°']);
+   const earthSun=vsub([0,0,0],e),earthBody=vsub(p,e);
+   if(vnorm(earthBody)>0)metrics.push(['Geocentric elongation',angleBetween(earthSun,earthBody).toFixed(2)+'°']);
+   if(solarSelected==='Moon'){const ev=ephemerisVelocity(solarTime,'Earth');if(ev)metrics.push(['Earth-relative speed',vnorm(vsub(v,ev)).toFixed(3)+' km/s'])}
+  }
+  if(solarSelected==='Sun')metrics.push(['Reference frame','Sun-centered']);
   se('solarMetrics').innerHTML=metrics.map(([n,v])=>'<div class="metric"><small>'+n+'</small><strong>'+v+'</strong></div>').join('');
 }
 function setSolarPlay(on){solarPlaying=on;se('solarPlay').textContent=on?'Ⅱ':'▶';se('solarPlay').setAttribute('aria-label',on?'Pause solar timeline':'Play solar timeline')}
-function enterSolar(){
+function enterSolar(candidate=celestialTime()){
   if(!ephemeris){loadEphemeris(true);return false}
   setSpacePlaying(false);playing=false;se('play').textContent='▶';
   solarMode=true;solarTick=0;solarTarget=solarLimit=2.2;solarYaw=-.5;solarPitch=.68;
   se('celestialPanel').hidden=true;se('solarPanel').hidden=false;se('forecastPanel').hidden=true;
-  const candidate=celestialTime();solarWindow(Math.max(ephemeris.startMs,Math.min(ephemeris.endMs,candidate)));
+  solarWindow(Math.max(ephemeris.startMs,Math.min(ephemeris.endMs,candidate)));
   const v=ephemeris.validation;
   se('solarAccuracy').textContent='NASA kernel checksum verified · Mars reference difference '+v.horizonsMarsKm.toFixed(2)+' km · sampled interpolation max '+v.sampledInterpolationKm.toFixed(3)+' km. Outer bodies use system barycenters (Mars through Pluto).';
-  setSolarPlay(false);dirty=true;return true;
+  setSolarPlay(false);skyLoad();dirty=true;return true;
 }
 function leaveSolar(){
   if(!solarMode)return;solarMode=false;setSolarPlay(false);solarTap=null;vel=[0,0];
@@ -103,7 +124,7 @@ function leaveSolar(){
 }
 function zoomSolar(f){
   // Plus zooms toward inner solar system, minus reveals outer bodies.
-  if(f>1&&solarTarget<=.38){leaveSolar();return}
+  
   solarTarget=Math.max(.36,Math.min(65,solarTarget/f));dirty=true;
 }
 function rotateSolar(dx,dy){solarYaw+=dx*.008;solarPitch=clamp(solarPitch+dy*.007,-1.48,1.48);dirty=true}
@@ -137,7 +158,7 @@ function paintSolarSystem(){
   ctx.clearRect(0,0,W,H);ctx.save();
   const glow=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.min(W,H)*.6);
   glow.addColorStop(0,'#111822');glow.addColorStop(1,'#020408');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-  paintSolarPaths();solarHit=[];
+  paintSolarSky();paintSolarPaths();solarHit=[];
   const objects=[];
   for(const [name,[color,size]] of Object.entries(solarBodies)){
     const p=ephemerisAt(solarTime,name);if(!p)continue;
@@ -177,7 +198,7 @@ function tickSolar(now){
   if(now-solarUI>=200){solarUI=now;updateSolarUI()}
 }
 document.addEventListener('DOMContentLoaded',()=>{
-  se('solarOpen').onclick=enterSolar;se('solarBack').onclick=leaveSolar;se('ephemerisRetry').onclick=()=>loadEphemeris(true);
+  se('ephemerisRetry').onclick=()=>loadEphemeris(true);
   for(const name of Object.keys(solarBodies)){const o=document.createElement('option');o.value=o.textContent=name;se('solarBody').append(o)}
   se('solarBody').value=solarSelected;
   se('solarBody').onchange=e=>{solarSelected=e.target.value;updateSolarUI();dirty=true};

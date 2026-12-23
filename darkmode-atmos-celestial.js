@@ -112,14 +112,15 @@ function updateCelestial(){
   document.getElementById('spaceSource').textContent=a.jpl?'NASA/JPL DE440s positions · modeled sunrise/sunset and horizon':'Approximate Sun/Moon calculations · verified JPL data unavailable at this date';
   document.getElementById('spaceDate').textContent=new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC';
   const metrics=[['Moon phase',phaseNames[Math.round(a.phase/45)%8]],['Illumination',Math.round(a.lit*100)+'%'],['Sunrise',fmt(e.rise)],['Sunset',fmt(e.set)],['Sun altitude',solarAlt(t,selected).toFixed(1)+'°'],['Daylight',e.rise!==null&&e.set!==null?((e.set-e.rise)/3600000).toFixed(1)+' h':e.polar]];
+  if(a.jpl){const d=jplGeometry(t);if(d)metrics.push(['Sun–Moon elongation',d.elongation.toFixed(3)+'°'],['Moon distance',Math.round(d.moonDistance).toLocaleString()+' km'],['Sun distance',(d.sunDistance/ SOLAR_AU).toFixed(5)+' AU'],['Solar ecliptic longitude',d.solarLongitude.toFixed(2)+'°'])}
   document.getElementById('spaceMetrics').innerHTML=metrics.map(([n,v])=>'<div class="metric"><small>'+n+'</small><strong>'+v+'</strong></div>').join('');
 }
 function setCelestial(on){
   if(!on&&solarMode)leaveSolar();
   celestialMode=on;setSpacePlaying(false);
   document.getElementById('spaceToggle').setAttribute('aria-pressed',on);
-  document.getElementById('spaceToggle').setAttribute('aria-label',on?'Switch to weather view':'Switch to Sun and Moon view');
-  document.getElementById('spaceToggle').title=on?'Weather view':'Sun & Moon';
+  document.getElementById('spaceToggle').setAttribute('aria-label','Sun and Moon view');
+  document.getElementById('spaceToggle').title='Sun & Moon';
   document.getElementById('celestialPanel').hidden=!on;
   document.getElementById('mapLegend').hidden=on;
   if(on){loadEphemeris();target=1;playing=false;document.getElementById('play').textContent='▶';spaceRenderedTime=desiredSpaceTime();if(spaceFollowing)alignSpaceRange(spaceRenderedTime);}
@@ -174,7 +175,7 @@ function tickCelestial(now){
 }
 document.addEventListener('DOMContentLoaded',()=>{
   const el=id=>document.getElementById(id);
-  el('spaceToggle').onclick=()=>setCelestial(!celestialMode);el('spaceBack').onclick=()=>setCelestial(false);
+  
   el('spaceSync').onclick=()=>{setSpacePlaying(false);followSpace(!spaceFollowing)};
   el('spaceRange').onchange=e=>{
     const t=celestialTime();setSpacePlaying(false);spaceSpan=+e.target.value;alignSpaceRange(t);spaceInfoKey='';updateCelestial();dirty=true;

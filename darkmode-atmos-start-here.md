@@ -1,116 +1,67 @@
-# DARKMODE ATMOS 19.1 — NASA solar-system accuracy patch
+# DARKMODE ATMOS 20
 
-## Already installed version 19? Only replace three files
+## Upgrade from the working version 19.1 (iPhone / GitHub)
 
-The first GitHub run downloaded NASA data and reached the direction validation check, but the 30-minute interval produced 0.047088841184367035 degrees of sampled error, above the 0.01-degree limit. This patch increases Sun/Moon sample frequency to 10 minutes and retries at 5 minutes if required. The original validation limit remains unchanged and the browser accepts both finer cadences. The generated file will be larger than in v19.
+1. Unzip DARKMODE-ATMOS-20.zip in the iPhone Files app. Open its DARKMODE-ATMOS-20 folder.
+2. In your existing GitHub darkmode-atmos repository, choose Add file → Upload files. Replace/add these **nine** files at the repository root (not in a nested version folder):
 
-Upload only index.html, darkmode-atmos-ephemeris.py and darkmode-atmos-solar.js to the repository root. Do not modify the two existing workflows or delete weather data. Commit to your default branch. Start a **new** ATMOS NASA ephemeris run using Run workflow (do not re-run the old failed job, which may use its original commit). After it passes, run ATMOS forecast to deploy. Open https://8tptm7vvpg-cpu.github.io/darkmode-atmos/?v=19.1 and check the footer.
+   - index.html
+   - darkmode-atmos-style.css
+   - darkmode-atmos-map.js
+   - darkmode-atmos-weather.js
+   - darkmode-atmos-celestial.js
+   - darkmode-atmos-solar.js
+   - darkmode-atmos-sky-assets.js (new)
+   - darkmode-atmos-sky.js (new)
+   - darkmode-atmos-views.js (new)
 
-## If upgrading from v18 (iPhone / Safari friendly)
+3. Commit all nine files to the default branch, ideally in one commit.
+4. Open Actions → ATMOS forecast → Run workflow. Wait for the forecast and Publish ATMOS/deploy jobs to finish.
+5. Open https://8tptm7vvpg-cpu.github.io/darkmode-atmos/?v=20 and verify the page title/footer says DARKMODE ATMOS 20.
 
-### 1. Upload the app source files
-Extract DARKMODE-ATMOS-19.1.zip in Files. Open your existing darkmode-atmos GitHub repository, on its default branch. Choose Add file → Upload files and replace these seven files at repository root:
+No additional Action, API key, external image request or NASA ephemeris rerun is required for this upgrade. The existing workflow copies darkmode-atmos-*.js and darkmode-atmos-*.css, so it will publish the packaged sky and galaxy images automatically. Keep the verified darkmode-atmos-ephemeris.json, the forecast and region JSON files and darkmode-atmos-history directory. Do not delete them. Keep .github hidden and leave both existing workflows unchanged. The full source bundle includes the two original workflows for reference/recovery only.
 
-- index.html
-- darkmode-atmos-style.css
-- darkmode-atmos-map.js
-- darkmode-atmos-weather.js
-- darkmode-atmos-celestial.js
-- darkmode-atmos-solar.js (new)
-- darkmode-atmos-ephemeris.py (new)
+## Six upper-right controls
 
-Commit the changes. Keep all existing weather data, history, regions, and the existing workflow. Do NOT upload a nested version folder. Do NOT delete any archived weather data.
++ / −: zoom the current map or view; zooming no longer silently changes views.
+Crosshair: Earth weather (returns to Virginia Beach).
+Sun and crescent: Earth, Sun & Moon.
+Orbital rings: Solar system (requires verified NASA ephemeris; requests it automatically).
+Spiral: Milky Way atlas (NASA annotated external reconstruction).
 
-### 2. Update the existing weather workflow
-In the repository, open .github → workflows → darkmode-atmos-refresh.yml (the ATMOS forecast workflow). Tap the pencil/Edit button. Find this line under Prepare website:
+The selected view has an illuminated outline. The panel buttons are removed. The visible panel corresponds to the selected view. Weather runs/refreshes in the background while browsing space.
 
-```yaml
-          cp -r darkmode-atmos-history /tmp/atmos-site/
-```
+## Solar system sky
 
-Add exactly one line immediately below it, preserving indentation:
+NASA's Deep Star Maps 2020, Galactic-coordinate preview, is encoded as a local JS asset so GitHub Pages does not need a new asset rule. The source preview is 1000 × 500 pixels; no fictitious stars are inserted. The WebGL shader maps each viewing ray through the inverse solar camera orientation, then Ecliptic J2000 → equatorial J2000 → Galactic coordinates. Galactic longitudes increase to the left and galactic longitude 0 is centered in the panorama. The view is directional (not a 3D reconstruction of stellar distances). A lower-resolution Canvas 2D path supports devices without WebGL. Turn the sky or reference planes on/off below the solar playback controls. Blue = ecliptic plane; amber = Galactic plane.
 
-```yaml
-          if [ -f darkmode-atmos-ephemeris.json ]; then cp darkmode-atmos-ephemeris.json /tmp/atmos-site/; fi
-```
+The sky is stationary in inertial coordinates over the app's short ephemeris interval. It rotates with camera orientation, not with the user scrubbing time. Planet display remains derived from the validated DE440s positions and uses enlarged glyphs. The enhanced distance option is nonlinear.
 
-Commit changes to the default branch. This allows the existing website deployment to include the NASA data when available. Weather can still deploy without it.
+## Milky Way view
 
-### 3. Create the separate astronomy workflow
-In the repository Code tab, select Add file → Create new file (on mobile, use the desktop site or the repository's Add file menu if needed). In the filename field enter this full path:
+The NASA/JPL-Caltech/ESO/Robert Hurt annotated 1000 × 1000 atlas is a scientifically informed illustration of the Milky Way with the Sun marked in the Orion Spur. Zoom and pan the atlas. This is deliberately not a simulated rotating 3D galaxy or a photograph from outside our galaxy. The atlas geometry and quoted galactic statistics are approximate.
 
-```text
-.github/workflows/darkmode-atmos-ephemeris.yml
-```
+## Added astronomical readings
 
-Paste the complete workflow below and commit it to the default branch:
+- Heliocentric speed from the derivative of the existing cubic Hermite position interpolation, using the ephemeris' km/s velocity vectors.
+- Instantaneous heliocentric orbit-plane tilt relative to J2000 ecliptic, from the position–velocity cross product.
+- Geocentric geometric elongation from the Sun for the selected body (where defined).
+- Earth-relative Moon speed.
+- Earth–Moon and Earth–Sun distances, Sun–Moon geometric elongation and solar ecliptic longitude in the Sun & Moon panel.
+- Reference planes for the solar view.
 
+These are derived geometric quantities, not independent observed measurements. Outer objects continue to use the system barycenters described in version 19.1. No candidate eclipse dates, local eclipse paths, unsupported planetary moons, comets, asteroids or spacecraft positions are invented. No ephemeris validation threshold was relaxed.
 
-```yaml
-name: ATMOS NASA ephemeris
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: '23 7 1 * *'
-permissions:
-  contents: write
-concurrency:
-  group: atmos-forecast
-  cancel-in-progress: false
-jobs:
-  ephemeris:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/darkmode-atmos
-          key: nasa-de440s-3917ee56769db332790c751e2168843d
-      - run: pip install 'numpy<3' 'skyfield==1.53' requests
-      - name: Download and validate NASA ephemeris
-        run: python darkmode-atmos-ephemeris.py
-      - name: Save validated coordinates
-        run: |
-          git config user.name 'ATMOS ephemeris'
-          git config user.email 'atmos@users.noreply.github.com'
-          git add darkmode-atmos-ephemeris.json
-          git diff --cached --quiet || git commit -m 'Refresh validated JPL ephemeris'
-          git push
-```
+## Sources and credits
 
-The two YAML files are also included in the hidden .github folder of the ZIP. They are not required to be visible in iOS Files; the code above is the copy-and-paste alternative.
+- NASA Scientific Visualization Studio, Deep Star Maps 2020, ID 4851, Ernie Wright; Gaia DR2 (ESA/Gaia), Hipparcos-2, Tycho-2, Yale Bright Star Catalog, UCAC3 and XHIP: https://svs.gsfc.nasa.gov/4851/
+- Source galactic map preview: https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004800/a004851/starmap_2020_4k_gal_print.jpg
+- NASA Milky Way and Our Location (2017); NASA-JPL, Caltech, ESO, Robert Hurt: https://science.nasa.gov/asset/webb/milky-way-and-our-location/
+- NASA/JPL planetary and lunar ephemerides: https://ssd.jpl.nasa.gov/doc/de440_de441.html
+- NAIF SPICE frame reference: https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/MATLAB/req/frames.html
 
-### 4. Run the NASA action
-1. Open your repository's Actions tab.
-2. Select ATMOS NASA ephemeris from the workflow list (on iPhone, open the workflow list first as in earlier versions).
-3. Tap Run workflow → select the default branch → Run workflow.
-4. Wait for it to complete (first run downloads the 31 MB kernel, installs dependencies and generates the validated data). Open the job and check the Download and validate NASA ephemeris log. It should show the Mars reference difference, verified coordinate sample counts, size and validation results.
-5. Confirm darkmode-atmos-ephemeris.json appears at repository root. It is generated automatically; do not create, upload, or edit it manually.
-6. Only after the NASA run succeeds, open ATMOS forecast → Run workflow to publish the current website (or let the next scheduled weather run publish). The ephemeris action does not independently deploy Pages; both actions share a concurrency group to avoid concurrent repository writes.
-7. Open https://8tptm7vvpg-cpu.github.io/darkmode-atmos/?v=19.1 and check the footer.
+## Validation / next live test
 
-The NASA workflow refreshes monthly on the first day of the month at 07:23 UTC. Existing weather refreshes remain unchanged. No NASA API key or new GitHub secret is required. The temporary NASA binary is cached on the runner, never committed to or served by the website. The compact generated JSON is the only new data file. If a workflow fails, check its log rather than bypassing the checks. If the Run workflow button is missing, confirm the workflow was committed on the default branch.
+All JS passed Node syntax validation. HTML IDs, six-control layout structure, script ordering, source image decode and ZIP integrity checked locally. The coordinate transform placed the known galactic center at (0.499999, 0.500001) on the panorama; the Hermite derivative and direct view/menu state transitions passed isolated JavaScript logic tests. Test fixture data is NOT included in the release. A full headless visual test could not run because the local Chromium executable is missing. The GitHub Pages deployment and actual Safari/desktop rendering need live verification after upload. Existing NOAA weather and NASA workflows were not changed.
 
-## Using version 19
-- Open the Sun/Moon icon below the zoom and recenter controls. The new Solar system button becomes available after the verified data loads. At minimum globe zoom, pressing minus also enters the solar system if the data is ready.
-- Begin in the inner solar system; pinch out or use minus to reveal outer planets. Drag to rotate the ecliptic view. Tap a visible body or use the body selector to get its real heliocentric and Earth-relative distances.
-- The independent UTC timeline has 1 day / 7 days / 31 days / 1 year windows and adjustable playback speeds. The 440-day cache contains 40 days before generation and 400 days after, not indefinite historical data.
-- True distance mode uses a linear AU scale; enhanced mode compresses distances radially while preserving directions. All body markers are deliberately enlarged for visibility, so neither mode claims true body sizes. Tracks show the cached time interval; outer planet orbits are not drawn as fictional closed rings.
-- Moon visibility is best in Earth & Moon mode. The solar view's Moon selector still gives its real distances. Tap Earth & Moon to return; the Sun/Moon map icon returns to weather.
-- When verified NASA data is available for the selected time, the lunar mode uses Earth-fixed apparent JPL sun/moon directions and illumination from the JPL vectors. The existing approximate calculations remain explicitly labeled if the NASA data is unavailable or out of coverage. Sunrise/sunset uses a model horizon, not site terrain. The lunar orbit track is schematic.
-- The solar system does not display any fabricated planetary positions, including when the data has not yet been published or is invalid. It does not extrapolate outside the downloaded interval.
-
-## Scientific source and validation
-NASA/JPL DE440s binary: https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp
-Published checksum: https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/aa_checksums.txt
-JPL Horizons: https://ssd.jpl.nasa.gov/horizons/
-Skyfield uses the kernel offline to calculate geometric heliocentric states in the J2000 ecliptic reference frame and apparent Sun/Moon directions in Earth-fixed coordinates.
-The collector verifies NASA's published checksum and compares the Mars-system barycenter with a previously retrieved Horizons Mars center reference at JD 2461397.5 TDB (Dec 23, 2026). Publication requires difference <=100 km; the actual difference is included in the generated metadata. Mars, Jupiter, Saturn, Uranus, Neptune and Pluto are represented by system barycenters, not exact planet centers. This distinction matters for precision astronomy and is disclosed in the interface.
-Cubic Hermite interpolation uses six-hour position/velocity samples; publication is blocked if sampled quarter/midpoint interpolation errors exceed 5 km. Sun/Moon direction samples are every 10 minutes (automatic 5-minute retry if necessary); quarter/midpoint samples every 3 hours must stay within .01 degree. These checks are limited samples, not a universal accuracy guarantee. The browser verifies format, source identifiers, validation thresholds, coverage and finite values before drawing.
-
-## Testing
-Local tests passed JavaScript/Python syntax, fixture schema and failure gates, Hermite interpolation, range checks, apparent direction selection and both workflow YAML parses. The Horizons reference coordinate response and NASA download/checksum publication were verified, but the actual DE440s generation and live browser deployment have not yet been run in this environment. The first GitHub run reached and failed the original interpolation accuracy test. The patched GitHub NASA workflow is the next authoritative integration test. If any verification fails, it does not publish new planet data.
+After deployment, test all six buttons, play solar timeline, drag/rotate the solar view, toggle reference planes and sky, select a body, then open the atlas and zoom/pan. Return to Earth and verify weather forecast and archive playback.
