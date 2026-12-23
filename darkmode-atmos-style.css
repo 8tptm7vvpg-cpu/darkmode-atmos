@@ -81,3 +81,39 @@
   .retro-timeline{padding-inline:5px}
 }
 @media(prefers-reduced-motion:reduce){#time{scroll-behavior:auto}}
+
+/* ATMOS 16 — weather analysis controls and localized forecast. */
+.mix-scale{background:linear-gradient(90deg,#a83dff,#e8c6ff,#fff)}
+#mapLegend{min-height:42px;align-items:center;row-gap:6px}
+.scalar-legend{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
+.scalar-legend .color-ramp{width:clamp(88px,24vw,240px);height:9px;border:1px solid #6a8298;border-radius:3px}
+.scalar-legend .legend-values{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#c9d7e2;font-variant-numeric:tabular-nums}
+.layer-selector-wrap{margin-top:15px;min-width:0}
+.layer-selector-heading{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin:0 0 8px;color:#dce8f2}
+.layer-selector-heading label{font-weight:650}
+#layerAvailability{font-size:11px;color:#9eb3c6;text-align:right}
+.layer-buttons{display:flex;gap:8px;overflow-x:auto;scrollbar-color:#40566a #080d12;scrollbar-width:thin;padding:3px 2px 10px;scroll-snap-type:x proximity}
+.layer-buttons .layer-choice{flex:0 0 72px;min-width:72px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;border:0;color:#c4d2de;background:transparent;scroll-snap-align:start;font:600 10px/1.15 system-ui,sans-serif}
+.layer-choice .layer-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:linear-gradient(145deg,#1b2d3e,#0f1822);border:1px solid #405970;color:#8acfff;box-shadow:inset 0 1px 0 #ffffff15}
+.layer-choice[aria-pressed=true] .layer-icon{color:#000;background:linear-gradient(145deg,#a8eaff,#259fff 48%,#1850df);border-color:#8edfff;box-shadow:0 0 10px #278cff40}
+.layer-choice svg{width:25px;height:25px;pointer-events:none}
+.layer-choice[aria-pressed=true]{color:#e7f8ff}
+.layer-choice:focus-visible{outline:2px solid #77ceff;outline-offset:2px;border-radius:10px}
+.layer-choice[data-available=false]:not([aria-pressed=true]) .layer-icon{opacity:.45}
+#mapLayer,#chartMetric{background:#101c28;border:1px solid #405970;color:white;border-radius:8px;padding:9px;font:inherit;max-width:100%}
+#mapLayer{width:100%;margin-top:3px}
+.local-forecast{margin-top:16px;padding:14px;border:1px solid #2a4156;border-radius:14px;background:linear-gradient(160deg,#111b26,#080e15);max-width:none}
+.chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chart-head h3{font-size:16px;margin:0}
+#chartMetric{font-size:12px}
+.chart-summary{margin:12px 0 4px;color:#9de3ff;font:600 12px/1.4 ui-monospace,monospace}
+#forecastChart{display:block;height:190px;width:100%}
+#chartNote{display:block;color:#a9b6c4;margin:5px 0 0;font-size:11px}
+@media(max-width:400px){.layer-buttons .layer-choice{min-width:63px;flex-basis:63px}.local-forecast{padding:10px}}
+
+#advancedReadings{margin-top:12px;border:1px solid #2a4156;border-radius:12px;padding:12px;color:#c5d4e2}
+#advancedReadings summary{cursor:pointer;font-weight:650}
+#advancedMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:12px}
+#advancedMetrics .metric strong{font-size:20px}
+
+.layer-selector-wrap{order:3}#layerSettings{order:4}#forecastSize{order:2;color:#aab8c9;margin-bottom:8px}
