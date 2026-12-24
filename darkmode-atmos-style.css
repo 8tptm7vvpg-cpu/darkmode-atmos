@@ -182,3 +182,19 @@ nav button[aria-busy="true"]{animation:atmos-busy 1s infinite alternate}
 [hidden]{display:none!important}
 @media(max-width:600px){nav[aria-label="Map and view controls"]{gap:8px!important;right:12px}nav button.atmos-control{width:44px!important;height:44px!important;min-width:44px!important;flex-basis:44px!important;border-radius:12px!important}nav button.atmos-control svg{width:25px;height:25px}#map{min-height:370px}}
 @media(max-height:500px) and (orientation:landscape){#map{min-height:350px}}
+
+/* ATMOS 21 — expandable observatory navigation. */
+#viewMenuToggle[aria-expanded=true]{outline:2px solid #c7efff;outline-offset:2px}
+#viewMenu{position:absolute;right:0;top:0;transform:translateX(-62px);width:min(278px,calc(100vw - 87px));max-height:calc(clamp(390px,65vh,850px) - 24px);overflow:auto;overscroll-behavior:contain;padding:12px;border:1px solid #4d6a85;border-radius:18px;background:linear-gradient(150deg,#172637fa,#070c14fa 65%);box-shadow:0 12px 42px #000b;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:7;scrollbar-width:thin}
+.view-menu-head{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:1px 0 9px;border-bottom:1px solid #30465a}.view-menu-head strong{font-size:15px;letter-spacing:-.3px;color:#e4f5ff}
+#viewMenuClose{width:31px;height:31px;border:1px solid #516b82;border-radius:8px;background:#142334;color:#d8f3ff;font-size:22px;line-height:1}
+.view-group{display:grid;gap:6px;padding-top:12px}.view-group h3{font:600 11px system-ui;margin:0 0 2px 4px;color:#a3b9ce}
+#viewMenu button[data-view-label]{display:flex!important;align-items:center;justify-content:flex-start;gap:10px;padding:9px 12px!important;width:100%!important;min-width:0!important;height:auto!important;min-height:44px!important;flex-basis:auto!important;border:1px solid #36506a!important;border-radius:10px!important;background:#111e2c!important;color:#e4f4ff!important;box-shadow:none!important;outline:none!important;opacity:1!important;text-align:left}
+#viewMenu button[data-view-label]::after{content:attr(data-view-label);font:650 13px system-ui;text-align:left;line-height:1.2}
+#viewMenu button[data-view-label] svg{width:23px!important;height:23px!important;flex:0 0 23px}
+#viewMenu button[data-view-label][aria-pressed=true]{background:linear-gradient(130deg,#a2e5ff,#48a9ff 75%,#2879ed)!important;color:#07121e!important;border-color:#b9eaff!important}
+#viewMenu button[data-view-label]:focus-visible,#viewMenuClose:focus-visible{outline:2px solid #e5f4ff!important;outline-offset:2px}
+.galaxy-controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin:12px 0 16px}.galaxy-controls>div{display:flex;gap:6px}
+.galaxy-controls button{background:#122232;color:#cde8fc;border:1px solid #456479;border-radius:9px;padding:10px 14px;font:650 12px system-ui}
+.galaxy-controls button[aria-pressed=true]{background:linear-gradient(140deg,#a6eaff,#3aa7ff);color:#07111c;border-color:#b0e7ff}
+@media(max-width:600px){#viewMenu{transform:translateX(-56px);width:min(255px,calc(100vw - 76px));max-height:calc(clamp(370px,65vh,850px) - 24px)}}

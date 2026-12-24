@@ -45,7 +45,7 @@ function metricAt(f,key,x,y){
 const tempColors=['#5548da','#517eff','#48d8ff','#43dd95','#f7eb6d','#ff8c44','#f54765'];
 const moistureColors=['#2e2639','#5264a9','#3dc3df','#a8f4ff'];
 const gustColors=['#29445e','#2cd4dd','#ecf06f','#ee9349','#fb548d'];
-const cloudColors=['#263649','#677a90','#afbdca','#fff'];
+const cloudColors=['#8798ae','#b5c3d4','#e1ebf5','#fff'];
 // [label, units, lower, upper, color ramp, threshold or null, icon]
 const mapLayers={
   precip:['Precipitation','',0,1,[],null,'rain'],
@@ -109,7 +109,7 @@ function chooseMapLayer(key){
   if(!mapLayers[key])return;
   activeLayer=key;rain=key==='precip';document.getElementById('rainToggle').setAttribute('aria-pressed',rain);
   document.getElementById('mapLayer').value=key;
-  analysisKey='';dirty=true;syncAnalysis();
+  analysisKey='';dirty=true;syncAnalysis();if(typeof syncViewMenu==='function')syncViewMenu();
 }
 function syncAnalysis(){
   const f=dataset?.frames[frame],available=fieldAvailable(f,activeLayer);
@@ -133,7 +133,7 @@ function syncAnalysis(){
   document.getElementById('layerCount').textContent=count+' / '+keys.length+' layers ready';
   document.getElementById('jumpForecast').hidden=available||!forecastCount;
   document.getElementById('layerExplanation').textContent=available?
-    (activeLayer==='depth'?'Snow already on the ground, as modeled by GFS. Playback shows accumulation and melt at model resolution.':'Available globally at this timestamp. Zoom changes the map, not the data source.'):
+    (activeLayer==='depth'?'Snow already on the ground, as modeled by GFS. Playback shows accumulation and melt at model resolution.':activeLayer.includes('cloud')?'GFS modeled cloud coverage, rendered as a continuous field. The native 1° grid is interpolated, not satellite imagery.':'Available globally at this timestamp. Zoom changes the map, not the data source.'):
     !dataset?'Waiting for a forecast or archive frame.':
     forecastCount?'This layer is missing at the selected time. It is available in '+forecastCount+' of '+forecast.length+' current forecast frames.':
     historyMode?'This archive frame does not contain this field, and the current forecast has no usable copy. Older archives cannot be retroactively filled.':
@@ -153,15 +153,19 @@ function syncAnalysis(){
   if(wind)items+='<span style="color:#fff0b0">● Wind</span>';
   legend.innerHTML=items||'<span>Weather overlays off</span>';
 }
+let analysisNeedsRefine=false;
+function cloudCameraMoving(){return pts.size>0||Math.hypot(...vel)>.02||Math.abs(z-target)>.001}
 function paintAnalysis(){
-  if(activeLayer==='precip'||!dataset)return;
+  if(activeLayer==='precip'||!dataset){analysisNeedsRefine=false;return;}
   const f=dataset.frames[frame],l=mapLayers[activeLayer];
-  if(!fieldAvailable(f,activeLayer))return;
-  const key=[activeLayer,W,H,lon.toFixed(4),lat.toFixed(4),z.toFixed(4)].join('|');
+  if(!fieldAvailable(f,activeLayer)){analysisNeedsRefine=false;return;}
+  const isCloud=['cloud','lowcloud','midcloud','highcloud'].includes(activeLayer),moving=isCloud&&cloudCameraMoving();
+  analysisNeedsRefine=moving;
+  const key=[activeLayer,W,H,lon.toFixed(4),lat.toFixed(4),z.toFixed(4),moving?'motion':'detail'].join('|');
   if(analysisFrame!==f||analysisKey!==key){
     analysisFrame=f;analysisKey=key;
     // Limit cost while retaining smooth interpolation from the native 1° grid.
-    const s=Math.max(2,Math.sqrt(W*H/180000));
+    const s=isCloud?(moving?Math.max(3,Math.sqrt(W*H/70000)):Math.max(1.5,Math.sqrt(W*H/260000))):Math.max(2,Math.sqrt(W*H/180000));
     analysisRaster.width=Math.max(1,Math.ceil(W/s));analysisRaster.height=Math.max(1,Math.ceil(H/s));
     const w=analysisRaster.width,h=analysisRaster.height,im=analysisCtx.createImageData(w,h),colors=ramps[activeLayer];
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){
@@ -170,7 +174,12 @@ function paintAnalysis(){
       const color=rampColor(a,l[2],l[3],colors),k=(j*w+i)*4;
       im.data[k]=color[0];im.data[k+1]=color[1];im.data[k+2]=color[2];
       let alpha=1;
-      if(['cloud','lowcloud','midcloud','highcloud'].includes(activeLayer))alpha=a/100;
+      if(isCloud){
+        // Coverage is a fraction, not a measured cloud photograph or optical depth.
+        // Feathered coverage and a cool-to-white ramp retain the original 1° field.
+        const coverage=Math.max(0,Math.min(1,a/100));
+        alpha=coverage;
+      }
       if(['depth','accum','frzr','icep','frozen'].includes(activeLayer))alpha=.22+.78*Math.min(1,(a-l[2])/(l[3]-l[2]));
       // Pressure contours every 4 hPa, over pressure shading.
       if(activeLayer==='pressure'&&Math.abs(a/4-Math.round(a/4))<.045){
@@ -180,7 +189,7 @@ function paintAnalysis(){
     }
     analysisCtx.putImageData(im,0,0);
   }
-  ctx.save();ctx.globalAlpha=prefs.scalar/100;ctx.imageSmoothingEnabled=true;ctx.drawImage(analysisRaster,0,0,W,H);ctx.restore();
+  ctx.save();ctx.globalAlpha=prefs.scalar/100;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(analysisRaster,0,0,W,H);ctx.restore();
 }
 let pressureFrame=null,pressureCenters=[];
 function drawPressureCenters(){
